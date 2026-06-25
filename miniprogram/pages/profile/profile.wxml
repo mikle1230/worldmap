@@ -1,0 +1,65 @@
+<!-- profile.wxml — 个人中心 / 打卡徽章 -->
+<view class="page-container">
+  <!-- 头部卡片 -->
+  <view class="header-card">
+    <image class="avatar" src="{{avatarUrl || '/images/default-avatar.png'}}" mode="aspectFill" />
+    <text class="nickname">{{nickName || '旅行者'}}</text>
+    <view class="stats-row">
+      <view class="stats-block">
+        <text class="stats-num">{{checkedCount}}</text>
+        <text class="stats-label">已打卡</text>
+      </view>
+      <view class="stats-divider"></view>
+      <view class="stats-block">
+        <text class="stats-num">{{totalBadges}}</text>
+        <text class="stats-label">总徽章</text>
+      </view>
+      <view class="stats-divider"></view>
+      <view class="stats-block">
+        <text class="stats-num">{{progressPercent}}%</text>
+        <text class="stats-label">完成率</text>
+      </view>
+    </view>
+
+    <!-- 进度条 -->
+    <view class="progress-bar">
+      <view class="progress-fill" style="width: {{progressPercent}}%;"></view>
+    </view>
+  </view>
+
+  <!-- 徽章网格 -->
+  <view class="badge-section">
+    <text class="section-title">🏅 我的徽章 ({{checkedCount}}/{{totalBadges}})</text>
+
+    <view class="badge-grid">
+      <block wx:for="{{badgeList}}" wx:key="_id">
+        <view class="badge-item {{item.checkedIn ? 'earned' : 'locked'}}"
+              bindtap="onBadgeTap"
+              data-badge="{{item}}">
+          <!-- 徽章图标 -->
+          <view class="badge-icon-wrap">
+            <image
+              class="badge-icon"
+              src="{{item.checkedIn ? item.badgeIcon : '/images/badge-locked.png'}}"
+              mode="aspectFit"
+            />
+            <view wx:if="{{!item.checkedIn}}" class="badge-lock-overlay">
+              <text class="lock-icon">🔒</text>
+            </view>
+          </view>
+          <!-- 徽章名称 -->
+          <text class="badge-name {{item.checkedIn ? '' : 'locked-text'}}">{{item.name}}</text>
+          <!-- 打卡时间 -->
+          <text wx:if="{{item.checkedIn && item.checkInTime}}" class="badge-date">{{item.checkInTime}}</text>
+        </view>
+      </block>
+    </view>
+
+    <!-- 空状态 -->
+    <view wx:if="{{badgeList.length === 0}}" class="empty-state">
+      <text class="empty-icon">🗺️</text>
+      <text class="empty-text">还没有打卡记录</text>
+      <text class="empty-hint">去地图页面探索世界名胜吧</text>
+    </view>
+  </view>
+</view>

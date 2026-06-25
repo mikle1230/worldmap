@@ -1,0 +1,69 @@
+<!-- map.wxml — 世界名胜打卡主地图 -->
+<view class="page-container">
+  <!-- 地图区域 -->
+  <map
+    id="landmarkMap"
+    class="map-view"
+    subkey="{{amapKey}}"
+    latitude="{{center.latitude}}"
+    longitude="{{center.longitude}}"
+    scale="{{scale}}"
+    markers="{{markers}}"
+    show-location="{{true}}"
+    show-compass="{{true}}"
+    enable-zoom="{{true}}"
+    enable-scroll="{{true}}"
+    bindmarkertap="onMarkerTap"
+    bindregionchange="onRegionChange"
+    bindtap="onMapTap"
+  >
+  </map>
+
+  <!-- 定位按钮 -->
+  <view class="locate-btn" bindtap="moveToCurrentLocation">
+    <image class="locate-icon" src="/images/icon-locate.png" mode="aspectFit" />
+  </view>
+
+  <!-- 底部名胜信息卡片（点击标记时出现） -->
+  <view class="landmark-card {{selectedLandmark ? 'show' : ''}}">
+    <block wx:if="{{selectedLandmark}}">
+      <view class="landmark-header">
+        <image
+          class="landmark-thumb"
+          src="{{selectedLandmark.thumbnail}}"
+          mode="aspectFill"
+        />
+        <view class="landmark-title-section">
+          <text class="landmark-name">{{selectedLandmark.name}}</text>
+          <text class="landmark-location">{{selectedLandmark.country}} · {{selectedLandmark.city}}</text>
+        </view>
+        <view class="landmark-close" bindtap="closeCard">
+          <text>✕</text>
+        </view>
+      </view>
+
+      <view class="landmark-desc">{{selectedLandmark.description}}</view>
+
+      <!-- 打卡按钮 -->
+      <view class="landmark-actions">
+        <button
+          class="checkin-btn {{selectedLandmark.checkedIn ? 'checked' : ''}}"
+          bindtap="doCheckIn"
+          data-id="{{selectedLandmark._id}}"
+          disabled="{{selectedLandmark.checkedIn}}"
+        >
+          {{selectedLandmark.checkedIn ? '已打卡 ✓' : '📍 在此打卡'}}
+        </button>
+        <button class="nav-btn" bindtap="navigateToLandmark">
+          🧭 导航至此
+        </button>
+      </view>
+    </block>
+  </view>
+
+  <!-- 统计浮层 -->
+  <view class="stats-bar">
+    <text class="stat-item">🏛 {{totalLandmarks}} 处名胜</text>
+    <text class="stat-item">✅ 已打卡 {{checkedCount}} 处</text>
+  </view>
+</view>
