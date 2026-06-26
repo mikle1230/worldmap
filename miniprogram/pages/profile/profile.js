@@ -36,12 +36,14 @@ Page({
         data: {}
       });
 
-      const checkedList = checkRes.result?.data || [];
+      const checkedIds = checkRes.result?.data || [];
+      const checkedDetails = checkRes.result?.detail || [];
       const checkedMap = {};
-      checkedList.forEach((item) => {
-        checkedMap[item.landmarkId] = {
+      checkedIds.forEach((id) => {
+        const detail = checkedDetails.find((d) => d.landmarkId === id);
+        checkedMap[id] = {
           checkedIn: true,
-          checkInTime: item.checkInTime
+          checkInTime: detail?.checkInTime || '',
         };
       });
 

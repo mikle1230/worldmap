@@ -1,9 +1,31 @@
-/* map.wxss — 地图页面样式 */
+/* map.wxss — 地图页面 + 打卡模态框（暗色玻璃拟态） */
+
+/* ─── CSS 变量 ─────────────────────────── */
+page {
+  --bg-deep: #070B1A;
+  --bg-glass: rgba(255,255,255,0.06);
+  --bg-glass-strong: rgba(255,255,255,0.10);
+  --border-glass: rgba(255,255,255,0.08);
+  --primary: #00D2FF;
+  --primary-gradient: linear-gradient(135deg, #00D2FF, #3A7BD5);
+  --success: #00E676;
+  --gold: #FFD700;
+  --danger: #FF5252;
+  --text: #FFFFFF;
+  --text-secondary: rgba(255,255,255,0.60);
+  --text-hint: rgba(255,255,255,0.35);
+  --radius-md: 16rpx;
+  --radius-lg: 24rpx;
+  --radius-xl: 28rpx;
+}
+
+/* ─── 页面容器 ─────────────────────────── */
 .page-container {
   position: relative;
   width: 100vw;
   height: 100vh;
   overflow: hidden;
+  background: var(--bg-deep);
 }
 
 .map-view {
@@ -11,24 +33,28 @@
   height: 100%;
 }
 
-/* 定位按钮 */
+/* ─── 定位按钮 ─────────────────────────── */
 .locate-btn {
   position: absolute;
   right: 24rpx;
   bottom: 320rpx;
-  width: 80rpx;
-  height: 80rpx;
-  background: #fff;
+  width: 88rpx;
+  height: 88rpx;
+  background: rgba(255,255,255,0.08);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border-radius: 50%;
-  box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.15);
+  box-shadow: 0 4rpx 24rpx rgba(0,0,0,0.3);
   display: flex;
   align-items: center;
   justify-content: center;
   z-index: 10;
+  border: 2rpx solid rgba(255,255,255,0.1);
 }
 
 .locate-btn:active {
-  background: #f0f0f0;
+  background: rgba(255,255,255,0.15);
+  transform: scale(0.92);
 }
 
 .locate-icon {
@@ -36,140 +62,529 @@
   height: 44rpx;
 }
 
-/* 底部名胜卡片 */
+/* ─── 统计浮层 ─────────────────────────── */
+.stats-bar {
+  position: absolute;
+  top: calc(20rpx + env(safe-area-inset-top) + 88rpx);
+  left: 24rpx;
+  right: 24rpx;
+  background: rgba(255,255,255,0.06);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-radius: var(--radius-md);
+  padding: 16rpx 28rpx;
+  display: flex;
+  justify-content: space-between;
+  box-shadow: 0 4rpx 20rpx rgba(0,0,0,0.2);
+  border: 2rpx solid rgba(255,255,255,0.06);
+  z-index: 10;
+}
+
+.stat-item {
+  font-size: 24rpx;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.stat-item:last-child {
+  color: var(--success);
+}
+
+/* ════════════════════════════════════════════
+   景点详情卡片 — 玻璃拟态
+   ════════════════════════════════════════════ */
 .landmark-card {
   position: absolute;
   bottom: 0;
-  left: 0;
-  right: 0;
-  background: #fff;
-  border-radius: 32rpx 32rpx 0 0;
-  box-shadow: 0 -4rpx 24rpx rgba(0, 0, 0, 0.12);
-  padding: 28rpx 32rpx calc(28rpx + env(safe-area-inset-bottom));
-  transform: translateY(100%);
-  transition: transform 0.35s cubic-bezier(0.32, 0.72, 0, 1);
+  left: 16rpx;
+  right: 16rpx;
+  background: rgba(20,25,50,0.85);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border-radius: var(--radius-lg);
+  border: 2rpx solid rgba(255,255,255,0.08);
+  padding: 28rpx 28rpx calc(28rpx + env(safe-area-inset-bottom));
+  transform: translateY(calc(100% + 40rpx));
+  transition: transform 0.45s cubic-bezier(0.32, 0.72, 0, 1);
   z-index: 20;
+  box-shadow: 0 -8rpx 60rpx rgba(0,0,0,0.5);
 }
 
 .landmark-card.show {
   transform: translateY(0);
 }
 
-.landmark-header {
+.card-header {
   display: flex;
   align-items: center;
   gap: 20rpx;
 }
 
-.landmark-thumb {
+.card-thumb {
   width: 120rpx;
   height: 120rpx;
-  border-radius: 16rpx;
+  border-radius: var(--radius-md);
+  background: rgba(255,255,255,0.06);
   flex-shrink: 0;
-  background: #e8e8e8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2rpx solid rgba(255,255,255,0.06);
 }
 
-.landmark-title-section {
+.card-emoji {
+  font-size: 56rpx;
+}
+
+.card-title-area {
   flex: 1;
   min-width: 0;
 }
 
-.landmark-name {
+.card-name {
   display: block;
   font-size: 34rpx;
-  font-weight: 600;
-  color: #333;
-  margin-bottom: 8rpx;
+  font-weight: 700;
+  letter-spacing: -0.5rpx;
+  margin-bottom: 6rpx;
+  /* 渐变色文字 */
+  background: linear-gradient(135deg, #fff 60%, rgba(255,255,255,0.7));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.landmark-location {
+.card-location {
   font-size: 24rpx;
-  color: #999;
+  color: var(--text-hint);
+  letter-spacing: 0.5rpx;
 }
 
-.landmark-close {
-  width: 52rpx;
-  height: 52rpx;
+.card-close {
+  width: 56rpx;
+  height: 56rpx;
   display: flex;
   align-items: center;
   justify-content: center;
+  border-radius: 50%;
+  color: var(--text-hint);
   font-size: 28rpx;
-  color: #ccc;
   flex-shrink: 0;
+  background: rgba(255,255,255,0.04);
 }
 
-.landmark-desc {
+.card-close:active {
+  background: rgba(255,255,255,0.1);
+}
+
+.card-desc {
   margin-top: 20rpx;
   font-size: 26rpx;
-  color: #666;
+  color: var(--text-secondary);
   line-height: 1.6;
   display: -webkit-box;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
 
-.landmark-actions {
+.card-actions {
   display: flex;
-  gap: 20rpx;
+  gap: 16rpx;
   margin-top: 24rpx;
 }
 
-.checkin-btn {
-  flex: 1;
-  height: 80rpx;
-  line-height: 80rpx;
-  background: linear-gradient(135deg, #1AAD19, #0F8F0F);
-  color: #fff;
-  font-size: 28rpx;
-  font-weight: 500;
-  border-radius: 40rpx;
+.card-actions .btn-manual.hidden {
+  display: none;
+}
+
+/* ════════════════════════════════════════════
+   通用按钮
+   ════════════════════════════════════════════ */
+.btn {
+  height: 88rpx;
+  border-radius: var(--radius-lg);
   border: none;
-  text-align: center;
-}
-
-.checkin-btn.checked {
-  background: #e0e0e0;
-  color: #999;
-}
-
-.checkin-btn[disabled] {
-  background: #e0e0e0;
-  color: #999;
-}
-
-.nav-btn {
-  flex: 1;
-  height: 80rpx;
-  line-height: 80rpx;
-  background: #fff;
-  color: #1AAD19;
   font-size: 28rpx;
-  font-weight: 500;
-  border-radius: 40rpx;
-  border: 2rpx solid #1AAD19;
-  text-align: center;
-}
-
-/* 统计浮层 */
-.stats-bar {
-  position: absolute;
-  top: calc(20rpx + env(safe-area-inset-top) + 88rpx);
-  left: 24rpx;
-  background: rgba(255, 255, 255, 0.92);
-  border-radius: 32rpx;
-  padding: 16rpx 28rpx;
+  font-weight: 600;
+  font-family: inherit;
+  letter-spacing: 0.5rpx;
   display: flex;
-  gap: 24rpx;
-  box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.08);
-  z-index: 10;
+  align-items: center;
+  justify-content: center;
+  padding: 0 20rpx;
+  transition: all 0.2s;
 }
 
-.stat-item {
-  font-size: 24rpx;
-  color: #333;
+.btn:active {
+  transform: scale(0.97);
+}
+
+.btn-checkin {
+  flex: 1;
+  background: var(--primary-gradient);
+  color: #fff;
+  box-shadow: 0 4rpx 30rpx rgba(0,210,255,0.25);
+}
+
+.btn-checkin.checked {
+  background: rgba(255,255,255,0.08);
+  color: var(--text-hint);
+  box-shadow: none;
+}
+
+.btn-manual {
+  padding: 0 28rpx;
+  background: transparent;
+  color: var(--text-hint);
   font-weight: 500;
+  border: 2rpx dashed rgba(255,255,255,0.15);
+  flex-shrink: 0;
+}
+
+.btn-secondary {
+  background: rgba(255,255,255,0.04);
+  color: var(--text-secondary);
+  border: 2rpx solid rgba(255,255,255,0.12);
+  flex: 1;
+}
+
+.btn-submit {
+  width: 100%;
+  height: 96rpx;
+  border-radius: var(--radius-lg);
+  background: var(--primary-gradient);
+  color: #fff;
+  font-size: 32rpx;
+  font-weight: 600;
+  box-shadow: 0 4rpx 40rpx rgba(0,210,255,0.25);
+}
+
+.btn-success {
+  width: 100%;
+  height: 96rpx;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(135deg, #00E676, #00C853);
+  color: #fff;
+  font-size: 32rpx;
+  font-weight: 600;
+  box-shadow: 0 4rpx 40rpx rgba(0,230,118,0.25);
+}
+
+/* ════════════════════════════════════════════
+   打卡模态框 — 玻璃浮层
+   ════════════════════════════════════════════ */
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0,0,0,0.5);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  z-index: 800;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+
+.modal-overlay.show {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.checkin-modal {
+  position: fixed;
+  bottom: 0;
+  left: 16rpx;
+  right: 16rpx;
+  background: rgba(16,20,42,0.92);
+  backdrop-filter: blur(32px);
+  -webkit-backdrop-filter: blur(32px);
+  border-radius: var(--radius-xl);
+  border: 2rpx solid rgba(255,255,255,0.06);
+  padding: 20rpx 28rpx calc(28rpx + env(safe-area-inset-bottom));
+  z-index: 900;
+  max-height: 80vh;
+  overflow-y: auto;
+  transform: translateY(calc(100% + 40rpx));
+  transition: transform 0.45s cubic-bezier(0.32, 0.72, 0, 1);
+  box-shadow: 0 -10rpx 80rpx rgba(0,0,0,0.6);
+}
+
+.checkin-modal.show {
+  transform: translateY(0);
+}
+
+.modal-handle {
+  width: 72rpx;
+  height: 8rpx;
+  background: rgba(255,255,255,0.15);
+  border-radius: 4rpx;
+  margin: 0 auto 28rpx;
+}
+
+.modal-step {
+  /* container for photo step content */
+}
+
+.modal-title {
+  display: block;
+  font-size: 38rpx;
+  font-weight: 700;
+  text-align: center;
+  letter-spacing: -0.5rpx;
+  background: var(--primary-gradient);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.modal-subtitle {
+  display: block;
+  font-size: 26rpx;
+  color: var(--text-hint);
+  text-align: center;
+  margin: 8rpx 0 32rpx;
+}
+
+/* ─── 拍照区域 ─────────────────────────── */
+.photo-area {
+  width: 100%;
+  height: 360rpx;
+  background: rgba(255,255,255,0.03);
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  margin-bottom: 24rpx;
+  border: 4rpx dashed rgba(255,255,255,0.1);
+  transition: all 0.3s;
+}
+
+.photo-area:active {
+  border-color: rgba(255,255,255,0.2);
+  background: rgba(255,255,255,0.05);
+}
+
+.photo-area.has-photo {
+  border-style: solid;
+  border-color: var(--primary);
+  box-shadow: 0 0 40rpx rgba(0,210,255,0.1);
+}
+
+.photo-area image {
+  width: 100%;
+  height: 100%;
+}
+
+.photo-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16rpx;
+  color: var(--text-hint);
+}
+
+.camera-icon {
+  width: 96rpx;
+  height: 96rpx;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.06);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 44rpx;
+}
+
+.retake-btn {
+  text-align: center;
+  margin: -16rpx 0 16rpx;
+  font-size: 24rpx;
+  color: var(--text-hint);
+  padding: 8rpx 0;
+}
+
+.retake-btn:active {
+  color: var(--text-secondary);
+}
+
+/* ─── 心情输入 ─────────────────────────── */
+.mood-input {
+  width: 100%;
+  height: 140rpx;
+  background: rgba(255,255,255,0.04);
+  border: 2rpx solid rgba(255,255,255,0.08);
+  border-radius: var(--radius-md);
+  padding: 20rpx;
+  font-size: 28rpx;
+  font-family: inherit;
+  resize: none;
+  outline: none;
+  margin-bottom: 24rpx;
+  transition: all 0.2s;
+  color: #fff;
+  box-sizing: border-box;
+}
+
+.mood-input:focus {
+  border-color: rgba(0,210,255,0.3);
+  background: rgba(255,255,255,0.06);
+}
+
+.mood-input::placeholder {
+  color: var(--text-hint);
+}
+
+/* ─── GPS 失败提示 ─────────────────────── */
+.gps-hint {
+  text-align: center;
+  padding: 12rpx;
+  margin-bottom: 16rpx;
+  font-size: 24rpx;
+  color: var(--warning, #FF9800);
+  background: rgba(255,152,0,0.08);
+  border-radius: var(--radius-sm, 8rpx);
+}
+
+/* ─── GPS 校验动画 ─────────────────────── */
+.gps-checking {
+  text-align: center;
+  padding: 80rpx 0 60rpx;
+}
+
+.gps-ring {
+  position: relative;
+  width: 144rpx;
+  height: 144rpx;
+  margin: 0 auto 40rpx;
+}
+
+.gps-ring .ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 6rpx solid transparent;
+  border-top-color: var(--primary);
+  border-right-color: var(--primary);
+  animation: gpsSpin 1s linear infinite;
+}
+
+.gps-ring .ring:nth-child(2) {
+  inset: 20rpx;
+  border-top-color: rgba(0,210,255,0.4);
+  border-right-color: rgba(0,210,255,0.4);
+  animation-duration: 1.5s;
+  animation-direction: reverse;
+}
+
+.gps-ring .ring:nth-child(3) {
+  inset: 40rpx;
+  border-top-color: rgba(0,210,255,0.2);
+  border-right-color: rgba(0,210,255,0.2);
+  animation-duration: 2s;
+}
+
+@keyframes gpsSpin {
+  to { transform: rotate(360deg); }
+}
+
+.gps-icon {
+  display: block;
+  font-size: 48rpx;
+  margin-bottom: 16rpx;
+}
+
+.gps-title {
+  display: block;
+  font-size: 34rpx;
+  font-weight: 600;
+  color: #fff;
+  margin-bottom: 8rpx;
+}
+
+.gps-desc {
+  display: block;
+  font-size: 26rpx;
+  color: var(--text-hint);
+}
+
+/* ─── 成功状态 ─────────────────────────── */
+.success-state {
+  text-align: center;
+  padding: 60rpx 0 40rpx;
+}
+
+.success-burst {
+  display: block;
+  font-size: 128rpx;
+  margin-bottom: 24rpx;
+  animation: successPop 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+@keyframes successPop {
+  0% { transform: scale(0); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.success-title {
+  display: block;
+  font-size: 44rpx;
+  font-weight: 700;
+  color: var(--success);
+  margin-bottom: 12rpx;
+}
+
+.success-desc {
+  display: block;
+  font-size: 28rpx;
+  color: var(--text-hint);
+  margin-bottom: 40rpx;
+}
+
+/* ─── 失败状态 ─────────────────────────── */
+.fail-state {
+  text-align: center;
+  padding: 40rpx 0 24rpx;
+}
+
+.fail-icon {
+  display: block;
+  font-size: 96rpx;
+  margin-bottom: 16rpx;
+}
+
+.fail-title {
+  display: block;
+  font-size: 36rpx;
+  font-weight: 600;
+  color: #fff;
+  margin-bottom: 8rpx;
+}
+
+.fail-msg {
+  display: block;
+  font-size: 26rpx;
+  color: var(--text-hint);
+  margin-bottom: 32rpx;
+  line-height: 1.5;
+}
+
+.fail-msg .highlight {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.fail-actions {
+  display: flex;
+  gap: 16rpx;
+}
+
+.fail-btn {
+  flex: 1;
 }

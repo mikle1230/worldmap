@@ -1,0 +1,1719 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>世界名胜打卡地图 — 交互原型</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════════════
+   全局 — 暗色奢华
+   ═══════════════════════════════════════════════════ */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+:root {
+  --bg-deep: #070B1A;
+  --bg-surface: rgba(255,255,255,0.04);
+  --bg-glass: rgba(255,255,255,0.06);
+  --bg-glass-strong: rgba(255,255,255,0.10);
+  --border-glass: rgba(255,255,255,0.08);
+  --border-glass-hover: rgba(255,255,255,0.15);
+  --primary: #00D2FF;
+  --primary-deep: #0099CC;
+  --primary-gradient: linear-gradient(135deg, #00D2FF, #3A7BD5);
+  --secondary-gradient: linear-gradient(135deg, #FF6B6B, #FF8E53);
+  --gold: #FFD700;
+  --gold-gradient: linear-gradient(135deg, #FFD700, #FFA500);
+  --success: #00E676;
+  --success-gradient: linear-gradient(135deg, #00E676, #00C853);
+  --danger: #FF5252;
+  --text: #FFFFFF;
+  --text-secondary: rgba(255,255,255,0.60);
+  --text-hint: rgba(255,255,255,0.35);
+  --shadow-glow: 0 0 30px rgba(0,210,255,0.15);
+  --shadow-card: 0 8px 32px rgba(0,0,0,0.4);
+  --radius-sm: 8px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-xl: 28px;
+}
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif;
+  background: #080c20;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  color: var(--text);
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ═══════════════════════════════════════════════════
+   手机容器
+   ═══════════════════════════════════════════════════ */
+.phone-frame {
+  width: 390px;
+  height: 844px;
+  background: var(--bg-deep);
+  border-radius: 44px;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px rgba(255,255,255,0.08), 0 30px 80px rgba(0,0,0,0.6);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+/* 动态背景光晕 */
+.phone-frame::before {
+  content: '';
+  position: absolute;
+  top: -200px;
+  right: -200px;
+  width: 500px;
+  height: 500px;
+  background: radial-gradient(circle, rgba(0,210,255,0.06) 0%, transparent 70%);
+  pointer-events: none;
+  z-index: 0;
+  animation: glowDrift 8s ease-in-out infinite alternate;
+}
+@keyframes glowDrift {
+  0% { transform: translate(0, 0); }
+  100% { transform: translate(-100px, 100px); }
+}
+
+.phone-notch {
+  height: 47px;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 10;
+}
+
+.app-content {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+  z-index: 1;
+}
+
+/* ═══════════════════════════════════════════════════
+   页面容器
+   ═══════════════════════════════════════════════════ */
+.page-container {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  transition: opacity 0.4s ease, transform 0.4s cubic-bezier(0.32, 0.72, 0, 1);
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.96);
+}
+.page-container.active {
+  opacity: 1;
+  pointer-events: auto;
+  transform: scale(1);
+}
+.page-container::-webkit-scrollbar { width: 0; }
+
+/* ═══════════════════════════════════════════════════
+   Tab Bar — 全透明玻璃
+   ═══════════════════════════════════════════════════ */
+.tab-bar {
+  flex-shrink: 0;
+  height: 64px;
+  background: rgba(7,11,26,0.85);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-top: 1px solid rgba(255,255,255,0.06);
+  display: flex;
+  padding-bottom: 8px;
+  position: relative;
+  z-index: 100;
+}
+.tab-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  cursor: pointer;
+  color: var(--text-hint);
+  transition: all 0.3s;
+  border: none;
+  background: none;
+  font-family: inherit;
+  font-size: 10px;
+  letter-spacing: 0.3px;
+  position: relative;
+}
+.tab-item .tab-icon {
+  font-size: 22px;
+  line-height: 1;
+  transition: transform 0.3s;
+}
+.tab-item.active .tab-icon {
+  transform: scale(1.15);
+}
+.tab-item.active {
+  color: var(--primary);
+}
+.tab-item.active::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 20px;
+  height: 2px;
+  background: var(--primary-gradient);
+  border-radius: 1px;
+  box-shadow: 0 0 10px rgba(0,210,255,0.5);
+}
+
+/* ═══════════════════════════════════════════════════
+   页面1：地图 — 沉浸式
+   ═══════════════════════════════════════════════════ */
+#page-map { background: transparent; }
+#map-view {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+/* 地图上层渐变遮罩 — 底部淡出 */
+#page-map::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 160px;
+  background: linear-gradient(to top, var(--bg-deep) 0%, transparent 100%);
+  pointer-events: none;
+  z-index: 400;
+}
+
+.map-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 500;
+}
+
+/* 统计浮层 — 玻璃风 */
+.stats-bar {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  background: rgba(255,255,255,0.06);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-radius: var(--radius-md);
+  padding: 10px 18px;
+  display: flex;
+  justify-content: space-between;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+  border: 1px solid rgba(255,255,255,0.06);
+  pointer-events: auto;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.3px;
+}
+.stats-bar span:first-child { color: var(--text-secondary); }
+.stats-bar span:last-child { color: var(--success); }
+
+/* 定位按钮 — 玻璃圆形 */
+.locate-btn {
+  position: absolute;
+  right: 16px;
+  bottom: 40px;
+  width: 48px;
+  height: 48px;
+  background: rgba(255,255,255,0.08);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+  cursor: pointer;
+  pointer-events: auto;
+  font-size: 20px;
+  border: 1px solid rgba(255,255,255,0.1);
+  transition: all 0.2s;
+}
+.locate-btn:active {
+  background: rgba(255,255,255,0.15);
+  transform: scale(0.92);
+}
+
+/* ═══════════════════════════════════════════════════
+   景点详情卡片 — 全玻璃设计
+   ═══════════════════════════════════════════════════ */
+.landmark-card {
+  position: absolute;
+  bottom: 0;
+  left: 8px;
+  right: 8px;
+  background: rgba(20,25,50,0.85);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border-radius: var(--radius-lg);
+  border: 1px solid rgba(255,255,255,0.08);
+  padding: 20px 20px calc(20px + 8px);
+  transform: translateY(calc(100% + 30px));
+  transition: transform 0.5s cubic-bezier(0.32, 0.72, 0, 1);
+  pointer-events: auto;
+  z-index: 600;
+  box-shadow: 0 -8px 40px rgba(0,0,0,0.5);
+}
+.landmark-card.show { transform: translateY(0); }
+.landmark-card .header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.landmark-card .thumb {
+  width: 64px;
+  height: 64px;
+  border-radius: var(--radius-md);
+  flex-shrink: 0;
+  background: rgba(255,255,255,0.06);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 32px;
+  border: 1px solid rgba(255,255,255,0.06);
+}
+.landmark-card .title-area { flex: 1; min-width: 0; }
+.landmark-card .title-area h3 {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.2px;
+  margin-bottom: 2px;
+  background: linear-gradient(135deg, #fff 60%, rgba(255,255,255,0.7));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.landmark-card .title-area .location {
+  font-size: 12px;
+  color: var(--text-hint);
+  letter-spacing: 0.3px;
+}
+.landmark-card .close-btn {
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  cursor: pointer;
+  color: var(--text-hint);
+  font-size: 16px;
+  flex-shrink: 0;
+  border: none;
+  background: rgba(255,255,255,0.04);
+  transition: all 0.2s;
+}
+.landmark-card .close-btn:active { background: rgba(255,255,255,0.1); }
+.landmark-card .desc {
+  margin-top: 12px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  line-height: 1.6;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.landmark-card .actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+}
+.btn-primary {
+  height: 48px;
+  border-radius: var(--radius-lg);
+  border: none;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+  letter-spacing: 0.3px;
+  transition: all 0.2s;
+}
+.btn-primary:active { transform: scale(0.97); }
+.btn-checkin {
+  flex: 1;
+  background: var(--primary-gradient);
+  color: #fff;
+  box-shadow: 0 4px 20px rgba(0,210,255,0.25);
+}
+.btn-checkin:active { box-shadow: 0 2px 10px rgba(0,210,255,0.15); }
+.btn-checkin.checked {
+  background: rgba(255,255,255,0.08);
+  color: var(--text-hint);
+  box-shadow: none;
+  cursor: default;
+}
+.btn-secondary {
+  flex: 1;
+  height: 48px;
+  border-radius: var(--radius-lg);
+  border: 1px solid rgba(255,255,255,0.12);
+  background: rgba(255,255,255,0.04);
+  color: var(--text-secondary);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.2s;
+}
+.btn-secondary:active {
+  background: rgba(255,255,255,0.08);
+  transform: scale(0.97);
+}
+.btn-manual {
+  height: 48px;
+  border-radius: var(--radius-lg);
+  border: 1px dashed rgba(255,255,255,0.15);
+  background: transparent;
+  color: var(--text-hint);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.2s;
+  padding: 0 16px;
+  white-space: nowrap;
+}
+.btn-manual:active {
+  background: rgba(255,255,255,0.04);
+  transform: scale(0.97);
+}
+
+/* ═══════════════════════════════════════════════════
+   打卡模态框 — 沉浸式玻璃浮层
+   ═══════════════════════════════════════════════════ */
+.modal-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0,0,0,0.6);
+  z-index: 800;
+  display: none;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+.modal-overlay.show { display: block; }
+
+.checkin-modal {
+  position: absolute;
+  bottom: 0;
+  left: 8px;
+  right: 8px;
+  background: rgba(16,20,42,0.92);
+  backdrop-filter: blur(32px);
+  -webkit-backdrop-filter: blur(32px);
+  border-radius: var(--radius-xl);
+  border: 1px solid rgba(255,255,255,0.06);
+  padding: 20px 20px calc(20px + 8px);
+  z-index: 900;
+  max-height: 85%;
+  overflow-y: auto;
+  transform: translateY(calc(100% + 30px));
+  transition: transform 0.5s cubic-bezier(0.32, 0.72, 0, 1);
+  box-shadow: 0 -10px 60px rgba(0,0,0,0.6);
+}
+.checkin-modal.show { transform: translateY(0); }
+.checkin-modal::-webkit-scrollbar { width: 0; }
+.checkin-modal .handle {
+  width: 36px;
+  height: 4px;
+  background: rgba(255,255,255,0.15);
+  border-radius: 2px;
+  margin: 0 auto 20px;
+}
+
+.checkin-modal h2 {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+  text-align: center;
+  background: var(--primary-gradient);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.checkin-modal .subtitle {
+  font-size: 13px;
+  color: var(--text-hint);
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+/* 拍照区域 — 发光边框 */
+.photo-area {
+  width: 100%;
+  height: 200px;
+  background: rgba(255,255,255,0.03);
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  overflow: hidden;
+  margin-bottom: 16px;
+  border: 2px dashed rgba(255,255,255,0.1);
+  position: relative;
+  transition: all 0.3s;
+}
+.photo-area:hover {
+  border-color: rgba(255,255,255,0.2);
+  background: rgba(255,255,255,0.05);
+}
+.photo-area.has-photo {
+  border-style: solid;
+  border-color: var(--primary);
+  box-shadow: 0 0 30px rgba(0,210,255,0.1);
+}
+.photo-area img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.photo-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-hint);
+}
+.photo-placeholder .camera-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.06);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  transition: all 0.3s;
+}
+.photo-area:hover .camera-icon {
+  background: rgba(255,255,255,0.1);
+  transform: scale(1.1);
+}
+
+/* 心情输入 — 暗色透明 */
+.mood-input {
+  width: 100%;
+  height: 80px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: var(--radius-md);
+  padding: 14px;
+  font-size: 14px;
+  font-family: inherit;
+  resize: none;
+  outline: none;
+  margin-bottom: 16px;
+  transition: all 0.2s;
+  color: #fff;
+}
+.mood-input:focus {
+  border-color: rgba(0,210,255,0.3);
+  background: rgba(255,255,255,0.06);
+}
+.mood-input::placeholder { color: var(--text-hint); }
+
+/* 提交按钮 */
+.btn-submit {
+  width: 100%;
+  height: 52px;
+  border-radius: var(--radius-lg);
+  background: var(--primary-gradient);
+  color: #fff;
+  border: none;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+  letter-spacing: 0.5px;
+  transition: all 0.2s;
+  box-shadow: 0 4px 24px rgba(0,210,255,0.25);
+}
+.btn-submit:active {
+  transform: scale(0.97);
+  box-shadow: 0 2px 12px rgba(0,210,255,0.15);
+}
+.btn-submit:disabled { opacity: 0.4; cursor: default; }
+
+/* GPS 校验 — 动画 */
+.gps-checking {
+  text-align: center;
+  padding: 48px 0 32px;
+}
+.gps-ring {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  margin: 0 auto 20px;
+}
+.gps-ring .ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 3px solid transparent;
+  border-top-color: var(--primary);
+  border-right-color: var(--primary);
+  animation: gpsSpin 1s linear infinite;
+}
+.gps-ring .ring:nth-child(2) {
+  inset: 10px;
+  border-top-color: rgba(0,210,255,0.4);
+  border-right-color: rgba(0,210,255,0.4);
+  animation-duration: 1.5s;
+  animation-direction: reverse;
+}
+.gps-ring .ring:nth-child(3) {
+  inset: 20px;
+  border-top-color: rgba(0,210,255,0.2);
+  border-right-color: rgba(0,210,255,0.2);
+  animation-duration: 2s;
+}
+@keyframes gpsSpin {
+  to { transform: rotate(360deg); }
+}
+.gps-checking .gps-icon { font-size: 28px; margin-bottom: 8px; }
+.gps-checking h3 {
+  font-size: 17px;
+  font-weight: 600;
+  color: #fff;
+  margin-bottom: 4px;
+}
+.gps-checking p {
+  color: var(--text-hint);
+  font-size: 13px;
+}
+
+/* 成功状态 */
+.success-state {
+  text-align: center;
+  padding: 32px 0 20px;
+}
+.success-burst {
+  font-size: 72px;
+  margin-bottom: 12px;
+  animation: successPop 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+@keyframes successPop {
+  0% { transform: scale(0); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+.success-state h3 {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--success);
+  margin-bottom: 6px;
+}
+.success-state .detail {
+  color: var(--text-hint);
+  font-size: 14px;
+  margin-bottom: 24px;
+}
+
+.btn-success {
+  width: 100%;
+  height: 52px;
+  border-radius: var(--radius-lg);
+  background: var(--success-gradient);
+  color: #fff;
+  border: none;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+  box-shadow: 0 4px 24px rgba(0,230,118,0.25);
+  transition: all 0.2s;
+}
+.btn-success:active { transform: scale(0.97); }
+
+/* 失败状态 */
+.fail-state {
+  text-align: center;
+  padding: 24px 0 12px;
+}
+.fail-state .fail-icon { font-size: 56px; margin-bottom: 8px; }
+.fail-state h3 {
+  font-size: 18px;
+  font-weight: 600;
+  color: #fff;
+  margin-bottom: 4px;
+}
+.fail-state .err-msg {
+  font-size: 13px;
+  color: var(--text-hint);
+  margin-bottom: 20px;
+  line-height: 1.5;
+}
+.fail-state .err-msg strong { color: var(--danger); }
+.fail-state .btn-group {
+  display: flex;
+  gap: 10px;
+}
+
+/* ═══════════════════════════════════════════════════
+   页面2：排行榜
+   ═══════════════════════════════════════════════════ */
+#page-rank { background: var(--bg-deep); }
+
+.rank-header-bg {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: rgba(7,11,26,0.92);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+}
+
+.rank-title-area {
+  padding: 20px 20px 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.rank-title-area .trophy-icon {
+  font-size: 28px;
+}
+.rank-title-area h1 {
+  font-size: 22px;
+  font-weight: 800;
+  background: var(--gold-gradient);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  letter-spacing: -0.5px;
+}
+
+.rank-tabs {
+  display: flex;
+  padding: 16px 20px 0;
+  gap: 8px;
+}
+.rank-tab {
+  flex: 1;
+  text-align: center;
+  padding: 10px 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-hint);
+  cursor: pointer;
+  border: none;
+  background: rgba(255,255,255,0.04);
+  border-radius: var(--radius-sm);
+  font-family: inherit;
+  transition: all 0.3s;
+  position: relative;
+}
+.rank-tab.active {
+  color: #fff;
+  background: rgba(255,255,255,0.08);
+}
+.rank-tab.active::after {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  left: 20%;
+  right: 20%;
+  height: 2px;
+  background: var(--primary-gradient);
+  border-radius: 1px;
+}
+
+.rank-list {
+  padding: 16px 16px 100px;
+}
+.rank-item {
+  display: flex;
+  align-items: center;
+  padding: 14px 16px;
+  margin-bottom: 8px;
+  background: rgba(255,255,255,0.03);
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(255,255,255,0.04);
+  transition: all 0.2s;
+}
+.rank-item:active { background: rgba(255,255,255,0.06); }
+.rank-item.me {
+  background: rgba(0,210,255,0.06);
+  border-color: rgba(0,210,255,0.15);
+}
+.rank-num {
+  width: 32px;
+  font-size: 15px;
+  font-weight: 700;
+  text-align: center;
+  color: var(--text-hint);
+  flex-shrink: 0;
+}
+.rank-num.top1 { color: #FFD700; }
+.rank-num.top2 { color: #B0C4DE; }
+.rank-num.top3 { color: #CD7F32; }
+
+.rank-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.04);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  margin: 0 12px;
+  border: 1px solid rgba(255,255,255,0.06);
+}
+.rank-item.me .rank-avatar {
+  border-color: rgba(0,210,255,0.2);
+  box-shadow: 0 0 12px rgba(0,210,255,0.1);
+}
+.rank-info { flex: 1; min-width: 0; }
+.rank-info .name {
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+}
+.rank-info .detail {
+  font-size: 11px;
+  color: var(--text-hint);
+  margin-top: 2px;
+}
+.rank-count {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--primary);
+}
+
+/* ═══════════════════════════════════════════════════
+   页面3：个人中心
+   ═══════════════════════════════════════════════════ */
+#page-profile { background: var(--bg-deep); }
+
+.profile-header {
+  padding: 0 0 24px;
+  position: relative;
+  text-align: center;
+}
+.profile-header::before {
+  content: '';
+  position: absolute;
+  top: -100px;
+  left: -50%;
+  right: -50%;
+  height: 300px;
+  background: radial-gradient(ellipse at 50% 0%, rgba(0,210,255,0.08) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.profile-avatar-section {
+  padding: 24px 20px 0;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.profile-avatar {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.06);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 32px;
+  border: 2px solid rgba(255,255,255,0.08);
+  flex-shrink: 0;
+}
+.profile-name-area { text-align: left; }
+.profile-name-area h2 {
+  font-size: 20px;
+  font-weight: 700;
+  color: #fff;
+}
+.profile-name-area .tagline {
+  font-size: 12px;
+  color: var(--text-hint);
+  margin-top: 2px;
+}
+
+/* 统计卡片 */
+.profile-stats {
+  margin: 20px 16px 0;
+  display: flex;
+  background: rgba(255,255,255,0.03);
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(255,255,255,0.04);
+  overflow: hidden;
+}
+.profile-stat {
+  flex: 1;
+  text-align: center;
+  padding: 18px 8px;
+  position: relative;
+}
+.profile-stat + .profile-stat {
+  border-left: 1px solid rgba(255,255,255,0.04);
+}
+.profile-stat .num {
+  font-size: 24px;
+  font-weight: 800;
+  background: var(--primary-gradient);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.profile-stat:first-child .num { background: var(--primary-gradient); -webkit-background-clip: text; background-clip: text; }
+.profile-stat:nth-child(2) .num { background: var(--gold-gradient); -webkit-background-clip: text; background-clip: text; }
+.profile-stat:nth-child(3) .num { background: var(--secondary-gradient); -webkit-background-clip: text; background-clip: text; }
+.profile-stat .label {
+  font-size: 11px;
+  color: var(--text-hint);
+  margin-top: 4px;
+}
+
+/* 进度 */
+.progress-section {
+  padding: 20px 16px 0;
+}
+.progress-section .progress-header {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin-bottom: 8px;
+}
+.progress-section .progress-header strong { color: var(--gold); }
+.progress-track {
+  width: 100%;
+  height: 6px;
+  background: rgba(255,255,255,0.06);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  background: var(--gold-gradient);
+  border-radius: 3px;
+  transition: width 0.8s cubic-bezier(0.32, 0.72, 0, 1);
+  box-shadow: 0 0 12px rgba(255,215,0,0.2);
+}
+
+/* 徽章区域 */
+.badge-section {
+  padding: 24px 16px 100px;
+}
+.badge-section .section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+.badge-section .section-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #fff;
+}
+.badge-section .section-count {
+  font-size: 13px;
+  color: var(--text-hint);
+}
+.badge-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.badge-item {
+  width: calc((100% - 20px) / 3);
+  background: rgba(255,255,255,0.03);
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(255,255,255,0.04);
+  padding: 18px 8px 14px;
+  text-align: center;
+  transition: all 0.3s;
+  cursor: pointer;
+}
+.badge-item:active { transform: scale(0.95); }
+.badge-item.earned:hover {
+  border-color: rgba(0,210,255,0.15);
+  box-shadow: 0 0 20px rgba(0,210,255,0.05);
+}
+.badge-item.locked {
+  opacity: 0.35;
+}
+.badge-icon-wrap {
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 30px;
+  position: relative;
+}
+.badge-item.locked .badge-icon-wrap::after {
+  content: '🔒';
+  position: absolute;
+  font-size: 14px;
+  right: -4px;
+  bottom: -4px;
+}
+.badge-item.earned .badge-icon-wrap {
+  filter: drop-shadow(0 0 8px rgba(0,210,255,0.15));
+}
+.badge-name {
+  font-size: 11px;
+  color: var(--text-secondary);
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 500;
+}
+.badge-item.locked .badge-name { color: rgba(255,255,255,0.2); }
+
+/* ═══════════════════════════════════════════════════
+   设置卡片 + 明暗切换
+   ═══════════════════════════════════════════════════ */
+.settings-card {
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(255,255,255,0.04);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px;
+}
+.settings-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.settings-icon { font-size: 22px; }
+.settings-label { font-size: 14px; font-weight: 500; color: #fff; }
+.settings-desc { font-size: 11px; color: var(--text-hint); margin-top: 1px; }
+
+.toggle-switch {
+  position: relative;
+  width: 48px;
+  height: 28px;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+.toggle-switch input { display: none; }
+.toggle-slider {
+  position: absolute;
+  inset: 0;
+  background: rgba(255,255,255,0.12);
+  border-radius: 14px;
+  transition: all 0.3s;
+}
+.toggle-slider::before {
+  content: '';
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  left: 3px;
+  bottom: 3px;
+  background: #fff;
+  border-radius: 50%;
+  transition: all 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+  box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+}
+.toggle-switch input:checked + .toggle-slider {
+  background: var(--primary-gradient);
+}
+.toggle-switch input:checked + .toggle-slider::before {
+  transform: translateX(20px);
+}
+
+/* ═══════════════════════════════════════════════════
+   浅色主题
+   ═══════════════════════════════════════════════════ */
+[data-theme="light"] {
+  --bg-deep: #F0F2F5;
+  --bg-surface: rgba(0,0,0,0.02);
+  --bg-glass: rgba(255,255,255,0.7);
+  --bg-glass-strong: rgba(255,255,255,0.85);
+  --border-glass: rgba(0,0,0,0.06);
+  --border-glass-hover: rgba(0,0,0,0.12);
+  --text: #1a1a2e;
+  --text-secondary: rgba(0,0,0,0.55);
+  --text-hint: rgba(0,0,0,0.30);
+  --shadow-card: 0 4px 20px rgba(0,0,0,0.06);
+}
+[data-theme="light"] body { background: #e8e8e8; }
+[data-theme="light"] .phone-frame { background: #f5f6fa; }
+[data-theme="light"] .phone-frame::before { opacity: 0.2; }
+[data-theme="light"] .tab-bar { background: rgba(255,255,255,0.9); border-top-color: rgba(0,0,0,0.06); }
+[data-theme="light"] .rank-header-bg { background: rgba(245,246,250,0.95); border-bottom-color: rgba(0,0,0,0.04); }
+[data-theme="light"] .landmark-card { background: rgba(255,255,255,0.92); }
+[data-theme="light"] .landmark-card .title-area h3 { background: none; -webkit-text-fill-color: initial; color: #1a1a2e; }
+[data-theme="light"] .checkin-modal { background: rgba(255,255,255,0.95); }
+[data-theme="light"] .rank-item { background: rgba(0,0,0,0.02); border-color: rgba(0,0,0,0.04); }
+[data-theme="light"] .rank-item.me { background: rgba(0,210,255,0.06); border-color: rgba(0,210,255,0.2); }
+[data-theme="light"] .rank-info .name,
+[data-theme="light"] .badge-section .section-title,
+[data-theme="light"] .profile-name-area h2,
+[data-theme="light"] .gps-checking h3,
+[data-theme="light"] .settings-label { color: #1a1a2e; }
+[data-theme="light"] .badge-item { background: rgba(0,0,0,0.02); border-color: rgba(0,0,0,0.04); }
+[data-theme="light"] .profile-stats { background: rgba(0,0,0,0.02); border-color: rgba(0,0,0,0.04); }
+[data-theme="light"] .profile-stat + .profile-stat { border-left-color: rgba(0,0,0,0.04); }
+[data-theme="light"] .progress-track { background: rgba(0,0,0,0.06); }
+[data-theme="light"] .mood-input { background: rgba(0,0,0,0.03); border-color: rgba(0,0,0,0.08); color: #1a1a2e; }
+[data-theme="light"] .modal-overlay { background: rgba(0,0,0,0.3); }
+[data-theme="light"] .btn-secondary { border-color: rgba(0,0,0,0.12); background: rgba(0,0,0,0.02); color: var(--text-secondary); }
+[data-theme="light"] .btn-manual { border-color: rgba(0,0,0,0.12); }
+[data-theme="light"] .settings-card { background: rgba(0,0,0,0.02); border-color: rgba(0,0,0,0.04); }
+[data-theme="light"] .stats-bar { background: rgba(255,255,255,0.9); }
+[data-theme="light"] .locate-btn { background: rgba(255,255,255,0.9); }
+[data-theme="light"] #page-map::after { background: linear-gradient(to top, #f5f6fa 0%, transparent 100%); }
+
+/* ═══════════════════════════════════════════════════
+   Toast
+   ═══════════════════════════════════════════════════ */
+.toast {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) scale(0.85);
+  background: rgba(0,0,0,0.8);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: #fff;
+  padding: 16px 28px;
+  border-radius: var(--radius-md);
+  font-size: 14px;
+  z-index: 999;
+  opacity: 0;
+  pointer-events: none;
+  transition: all 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+  text-align: center;
+  border: 1px solid rgba(255,255,255,0.06);
+  white-space: pre-line;
+  max-width: 80%;
+}
+.toast.show {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+/* ═══════════════════════════════════════════════════
+   Leaflet 暗色主题覆盖
+   ═══════════════════════════════════════════════════ */
+.leaflet-container {
+  background: var(--bg-deep);
+}
+.leaflet-control-attribution { display: none !important; }
+.leaflet-control-zoom { display: none !important; }
+.leaflet-marker-icon.custom-marker {
+  background: none;
+  border: none;
+}
+.marker-pin {
+  width: 36px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  filter: drop-shadow(0 2px 8px rgba(0,0,0,0.5));
+  transition: transform 0.2s;
+  cursor: pointer;
+  position: relative;
+}
+.marker-pin:hover { transform: scale(1.15); }
+.marker-pin.checked {
+  filter: drop-shadow(0 0 12px rgba(0,230,118,0.4));
+}
+</style>
+</head>
+<body>
+
+<div class="phone-frame">
+  <!-- 状态栏 -->
+  <div class="phone-notch"></div>
+
+  <div class="app-content">
+    <!-- ─── 页面1：地图 ───────────────────── -->
+    <div id="page-map" class="page-container active">
+      <div id="map-view"></div>
+      <div class="map-overlay">
+        <div class="stats-bar">
+          <span>🏛 共 <strong id="stat-total">20</strong> 处名胜</span>
+          <span>✦ 已打卡 <strong id="stat-checked">3</strong> 处</span>
+        </div>
+        <button class="locate-btn" onclick="centerMap()">📍</button>
+      </div>
+
+      <!-- 景点详情卡片 -->
+      <div class="landmark-card" id="landmarkCard">
+        <div class="header">
+          <div class="thumb" id="cardThumb">🏛️</div>
+          <div class="title-area">
+            <h3 id="cardName">景点名称</h3>
+            <div class="location" id="cardLocation">国家 · 城市</div>
+          </div>
+          <button class="close-btn" onclick="closeCard()">✕</button>
+        </div>
+        <div class="desc" id="cardDesc">景点描述</div>
+        <div class="actions">
+          <button class="btn-primary btn-checkin" id="btnCheckin" onclick="startPhotoCheckin()">📸 拍照打卡</button>
+          <button class="btn-manual" onclick="startManualCheckin()">✏️ 手动</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── 页面2：排行榜 ─────────────────── -->
+    <div id="page-rank" class="page-container">
+      <div class="rank-header-bg">
+        <div class="rank-title-area">
+          <span class="trophy-icon">🏆</span>
+          <h1>世界排行榜</h1>
+        </div>
+        <div class="rank-tabs">
+          <button class="rank-tab active" data-tab="global" onclick="switchRankTab('global')">🌐 总榜</button>
+          <button class="rank-tab" data-tab="continent" onclick="switchRankTab('continent')">🌍 大洲榜</button>
+          <button class="rank-tab" data-tab="city" onclick="switchRankTab('city')">🏙 城市榜</button>
+        </div>
+      </div>
+      <div class="rank-list" id="rankList"></div>
+    </div>
+
+    <!-- ─── 页面3：个人中心 ────────────────── -->
+    <div id="page-profile" class="page-container">
+      <div class="profile-header">
+        <div class="profile-avatar-section">
+          <div class="profile-avatar">🧑‍✈️</div>
+          <div class="profile-name-area">
+            <h2>Michael</h2>
+            <div class="tagline">🌏 世界旅行收集者</div>
+          </div>
+        </div>
+
+        <!-- 统计卡片 -->
+        <div class="profile-stats">
+          <div class="profile-stat">
+            <div class="num" id="profChecked">3</div>
+            <div class="label">已打卡</div>
+          </div>
+          <div class="profile-stat">
+            <div class="num" id="profTotal">20</div>
+            <div class="label">总徽章</div>
+          </div>
+          <div class="profile-stat">
+            <div class="num" id="profPercent">15%</div>
+            <div class="label">完成率</div>
+          </div>
+        </div>
+
+        <!-- 进度 -->
+        <div class="progress-section">
+          <div class="progress-header">
+            <span>收集进度</span>
+            <span>已达 <strong id="progressLabel">15%</strong></span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="profProgress" style="width:15%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 徽章网格 -->
+      <div class="badge-section">
+        <div class="section-header">
+          <span class="section-title">🏅 名胜徽章</span>
+          <span class="section-count"><span id="badgeCount">3</span> / <span id="badgeTotal">20</span> 已收集</span>
+        </div>
+        <div class="badge-grid" id="badgeGrid"></div>
+      </div>
+
+      <!-- 设置 -->
+      <div class="badge-section" style="padding-top:0">
+        <div class="section-header">
+          <span class="section-title">⚙️ 设置</span>
+        </div>
+        <div class="settings-card">
+          <div class="settings-row">
+            <div class="settings-left">
+              <span class="settings-icon">🌙</span>
+              <div>
+                <div class="settings-label">深色模式</div>
+                <div class="settings-desc">切换明暗主题</div>
+              </div>
+            </div>
+            <label class="toggle-switch">
+              <input type="checkbox" id="themeToggle" checked onchange="toggleTheme()">
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── 打卡模态框 ────────────────────── -->
+    <div class="modal-overlay" id="modalOverlay"></div>
+    <div class="checkin-modal" id="checkinModal">
+      <div class="handle"></div>
+
+      <!-- Step: 拍照 -->
+      <div id="step-photo">
+        <h2>📸 拍照打卡</h2>
+        <div class="subtitle" id="stepSubtitle">记录你的世界足迹</div>
+        <div class="photo-area" id="photoArea" onclick="choosePhoto()">
+          <div class="photo-placeholder">
+            <div class="camera-icon">📷</div>
+            <span>点击拍照或从相册选择</span>
+          </div>
+        </div>
+        <textarea class="mood-input" id="moodInput" placeholder="此刻的心情是… 📝（可选）" maxlength="100"></textarea>
+        <button class="btn-submit" id="btnSubmit" onclick="submitCheckin()">提交打卡 ✨</button>
+      </div>
+
+      <!-- Step: GPS 校验 -->
+      <div id="step-gps" style="display:none">
+        <div class="gps-checking">
+          <div class="gps-ring">
+            <div class="ring"></div>
+            <div class="ring"></div>
+            <div class="ring"></div>
+          </div>
+          <div class="gps-icon">📍</div>
+          <h3>正在校验位置</h3>
+          <p id="gpsStatusText">检测你与景点的距离…</p>
+        </div>
+      </div>
+
+      <!-- Step: 成功 -->
+      <div id="step-success" style="display:none">
+        <div class="success-state">
+          <div class="success-burst">🎉</div>
+          <h3>打卡成功！</h3>
+          <p class="detail">又为世界地图点亮了一处✨</p>
+          <button class="btn-success" onclick="closeCheckinModal()">太棒了！继续探索</button>
+        </div>
+      </div>
+
+      <!-- Step: 失败 -->
+      <div id="step-fail" style="display:none">
+        <div class="fail-state">
+          <div class="fail-icon">🌍</div>
+          <h3>距离还差一点点</h3>
+          <p class="err-msg" id="failMsg">距景点还有 <strong>800m</strong>，需在 500m 范围内</p>
+          <div class="btn-group">
+            <button class="btn-primary btn-checkin" onclick="retryCheckin()" style="flex:1">🔄 再试一次</button>
+            <button class="btn-secondary" onclick="fallbackToManual()" style="flex:1">✏️ 改为手动标记</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast" id="toast"></div>
+  </div>
+
+  <!-- Tab Bar -->
+  <div class="tab-bar">
+    <button class="tab-item active" onclick="switchTab('map')">
+      <span class="tab-icon">🗺️</span>
+      探索
+    </button>
+    <button class="tab-item" onclick="switchTab('rank')">
+      <span class="tab-icon">🏆</span>
+      排行
+    </button>
+    <button class="tab-item" onclick="switchTab('profile')">
+      <span class="tab-icon">👤</span>
+      我的
+    </button>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+/* ═══════════════════════════════════════════════════
+   景点数据
+   ═══════════════════════════════════════════════════ */
+const LANDMARKS = [
+  { id:'lm1', name:'长城', icon:'🏯', lat:40.4319, lng:116.5704, country:'中国', city:'北京', continent:'亚洲', desc:'世界七大奇迹之一，蜿蜒万里的古代防御工程。' },
+  { id:'lm2', name:'故宫', icon:'🏛️', lat:39.9163, lng:116.3972, country:'中国', city:'北京', continent:'亚洲', desc:'明清两代的皇家宫殿，世界最大木结构古建筑群。' },
+  { id:'lm3', name:'埃菲尔铁塔', icon:'🗼', lat:48.8584, lng:2.2945, country:'法国', city:'巴黎', continent:'欧洲', desc:'巴黎地标，为1889年世博会而建。' },
+  { id:'lm4', name:'大本钟', icon:'🕰️', lat:51.5007, lng:-0.1246, country:'英国', city:'伦敦', continent:'欧洲', desc:'伦敦威斯敏斯特宫的大钟塔楼。' },
+  { id:'lm5', name:'自由女神像', icon:'🗽', lat:40.6892, lng:-74.0445, country:'美国', city:'纽约', continent:'北美洲', desc:'法国赠送给美国的礼物，自由与民主的象征。' },
+  { id:'lm6', name:'悉尼歌剧院', icon:'🎭', lat:-33.8568, lng:151.2153, country:'澳大利亚', city:'悉尼', continent:'大洋洲', desc:'世界著名的表演艺术中心，帆形屋顶闻名于世。' },
+  { id:'lm7', name:'金字塔', icon:'🔺', lat:29.9792, lng:31.1342, country:'埃及', city:'开罗', continent:'非洲', desc:'古埃及法老的陵墓，七大奇迹唯一尚存。' },
+  { id:'lm8', name:'泰姬陵', icon:'🕌', lat:27.1751, lng:78.0421, country:'印度', city:'阿格拉', continent:'亚洲', desc:'莫卧儿皇帝为爱妃所建的白大理石陵墓。' },
+  { id:'lm9', name:'基督像', icon:'✝️', lat:-22.9519, lng:-43.2105, country:'巴西', city:'里约热内卢', continent:'南美洲', desc:'里约地标，世界最大的装饰艺术风格雕像。' },
+  { id:'lm10', name:'罗马斗兽场', icon:'🏟️', lat:41.8902, lng:12.4922, country:'意大利', city:'罗马', continent:'欧洲', desc:'古罗马最大的圆形竞技场。' },
+  { id:'lm11', name:'富士山', icon:'🗻', lat:35.3606, lng:138.7274, country:'日本', city:'静冈', continent:'亚洲', desc:'日本最高峰，象征国家的活火山。' },
+  { id:'lm12', name:'圣家堂', icon:'⛪', lat:41.4036, lng:2.1744, country:'西班牙', city:'巴塞罗那', continent:'欧洲', desc:'高迪未完成的杰作，世界最独特的教堂。' },
+  { id:'lm13', name:'大峡谷', icon:'🏜️', lat:36.1069, lng:-112.1129, country:'美国', city:'亚利桑那', continent:'北美洲', desc:'科罗拉多河数百万年侵蚀而成的壮丽峡谷。' },
+  { id:'lm14', name:'吴哥窟', icon:'🛕', lat:13.4125, lng:103.8670, country:'柬埔寨', city:'暹粒', continent:'亚洲', desc:'世界上最大的宗教建筑群，柬埔寨国宝。' },
+  { id:'lm15', name:'维多利亚瀑布', icon:'💧', lat:-17.9243, lng:25.8567, country:'赞比亚', city:'利文斯通', continent:'非洲', desc:'世界最壮观瀑布之一，宽1.7公里。' },
+  { id:'lm16', name:'马丘比丘', icon:'🏔️', lat:-13.1631, lng:-72.5450, country:'秘鲁', city:'库斯科', continent:'南美洲', desc:'印加帝国的失落古城，安第斯之巅。' },
+  { id:'lm17', name:'圣彼得大教堂', icon:'⛪', lat:41.9022, lng:12.4539, country:'梵蒂冈', city:'梵蒂冈城', continent:'欧洲', desc:'世界最大教堂，文艺复兴建筑巅峰。' },
+  { id:'lm18', name:'桂林漓江', icon:'🏞️', lat:25.2736, lng:110.2900, country:'中国', city:'桂林', continent:'亚洲', desc:'山水甲天下，喀斯特地貌精华。' },
+  { id:'lm19', name:'东京塔', icon:'🗼', lat:35.6586, lng:139.7454, country:'日本', city:'东京', continent:'亚洲', desc:'高333米的红色铁塔，夜景璀璨。' },
+  { id:'lm20', name:'迪士尼城堡', icon:'🏰', lat:28.3752, lng:-81.5489, country:'美国', city:'奥兰多', continent:'北美洲', desc:'童话世界的象征，灰姑娘城堡原型。' },
+]
+
+/* ═══════════════════════════════════════════════════
+   模拟数据
+   ═══════════════════════════════════════════════════ */
+let checkedIds = ['lm1','lm5','lm10']
+let currentTab = 'map'
+let currentLandmark = null
+let modalStep = 'photo'
+let retryCount = 0
+
+/* ═══════════════════════════════════════════════════
+   地图 — 暗色
+   ═══════════════════════════════════════════════════ */
+let map
+function initMap() {
+  map = L.map('map-view', {
+    center: [30, 104],
+    zoom: 3,
+    zoomControl: false,
+    attributionControl: false,
+  })
+
+  // 暗色地图瓦片
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+    maxZoom: 18,
+  }).addTo(map)
+
+  LANDMARKS.forEach((lm) => {
+    const isChecked = checkedIds.includes(lm.id)
+    const icon = L.divIcon({
+      className: 'custom-marker',
+      html: `<div class="marker-pin ${isChecked ? 'checked' : ''}">${isChecked ? '✅' : lm.icon}</div>`,
+      iconSize: [36, 44],
+      iconAnchor: [18, 44],
+    })
+    const marker = L.marker([lm.lat, lm.lng], { icon }).addTo(map)
+    marker.on('click', () => showLandmarkCard(lm))
+  })
+}
+
+function centerMap() {
+  if (navigator.geolocation) {
+    navigator.geolocation.getCurrentPosition(
+      (pos) => map.setView([pos.coords.latitude, pos.coords.longitude], 12),
+      () => showToast('无法获取位置'),
+    )
+  }
+}
+
+/* ═══════════════════════════════════════════════════
+   景点卡片
+   ═══════════════════════════════════════════════════ */
+function showLandmarkCard(lm) {
+  currentLandmark = lm
+  const isChecked = checkedIds.includes(lm.id)
+  document.getElementById('cardThumb').textContent = lm.icon
+  document.getElementById('cardName').textContent = lm.name
+  document.getElementById('cardLocation').textContent = `${lm.country} · ${lm.city}`
+  document.getElementById('cardDesc').textContent = lm.desc
+
+  const btn = document.getElementById('btnCheckin')
+  if (isChecked) {
+    btn.textContent = '✅ 已打卡'
+    btn.className = 'btn-primary btn-checkin checked'
+    btn.disabled = true
+  } else {
+    btn.textContent = '📸 拍照打卡'
+    btn.className = 'btn-primary btn-checkin'
+    btn.disabled = false
+  }
+
+  document.getElementById('landmarkCard').classList.add('show')
+}
+
+function closeCard() {
+  document.getElementById('landmarkCard').classList.remove('show')
+  currentLandmark = null
+}
+
+/* ═══════════════════════════════════════════════════
+   打卡流程
+   ═══════════════════════════════════════════════════ */
+function startPhotoCheckin() {
+  if (!currentLandmark || checkedIds.includes(currentLandmark.id)) return
+  showCheckinModal('photo')
+}
+
+function showCheckinModal(step) {
+  modalStep = step
+  retryCount = 0
+  document.getElementById('step-photo').style.display = step === 'photo' ? 'block' : 'none'
+  document.getElementById('step-gps').style.display = step === 'gps' ? 'block' : 'none'
+  document.getElementById('step-success').style.display = step === 'success' ? 'block' : 'none'
+  document.getElementById('step-fail').style.display = step === 'fail' ? 'block' : 'none'
+
+  if (step === 'photo') {
+    const photoArea = document.getElementById('photoArea')
+    photoArea.innerHTML = `<div class="photo-placeholder"><div class="camera-icon">📷</div><span>点击拍照或从相册选择</span></div>`
+    photoArea.classList.remove('has-photo')
+    document.getElementById('moodInput').value = ''
+    document.getElementById('stepSubtitle').textContent = currentLandmark
+      ? `在「${currentLandmark.name}」留下足迹`
+      : '记录你的世界足迹'
+  }
+
+  document.getElementById('modalOverlay').classList.add('show')
+  document.getElementById('checkinModal').classList.add('show')
+}
+
+function closeCheckinModal() {
+  document.getElementById('modalOverlay').classList.remove('show')
+  document.getElementById('checkinModal').classList.remove('show')
+  if (modalStep === 'success') refreshUI()
+}
+
+function choosePhoto() {
+  const colors = ['#FF6B6B','#4ECDC4','#45B7D1','#96CEB4','#FFEAA7','#DDA0DD','#FF9F43','#6C5CE7','#00D2FF','#FFD700']
+  const color = colors[Math.floor(Math.random() * colors.length)]
+  const photoArea = document.getElementById('photoArea')
+  photoArea.innerHTML = `<img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='200'%3E%3Crect width='400' height='200' fill='${encodeURIComponent(color)}' opacity='0.3'/%3E%3Crect x='0' y='0' width='400' height='200' fill='url(%23g)'/%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='${encodeURIComponent(color)}' stop-opacity='0.6'/%3E%3Cstop offset='100%25' stop-color='${encodeURIComponent(color)}' stop-opacity='0.1'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ctext x='200' y='115' font-size='52' text-anchor='middle' fill='white' opacity='0.9'%3E📸%3C/text%3E%3C/svg%3E" alt="photo">`
+  photoArea.classList.add('has-photo')
+}
+
+function submitCheckin() {
+  showCheckinModal('gps')
+  document.getElementById('gpsStatusText').textContent = '检测你与景点的距离…'
+
+  const distance = Math.random() * 1200
+  const withinRange = distance <= 500
+
+  setTimeout(() => {
+    if (withinRange) {
+      showCheckinModal('success')
+      if (currentLandmark && !checkedIds.includes(currentLandmark.id)) {
+        checkedIds.push(currentLandmark.id)
+      }
+    } else {
+      document.getElementById('failMsg').innerHTML =
+        `距景点还有 <strong>${Math.round(distance)}m</strong>，需在 500m 范围内才能打卡`
+      showCheckinModal('fail')
+    }
+  }, 2200)
+}
+
+function retryCheckin() {
+  retryCount++
+  if (retryCount >= 3) {
+    showToast('已重试 3 次，建议切换手动标记')
+  }
+  submitCheckin()
+}
+
+function fallbackToManual() {
+  closeCheckinModal()
+  setTimeout(() => startManualCheckin(), 400)
+}
+
+/* ═══════════════════════════════════════════════════
+   手动标记
+   ═══════════════════════════════════════════════════ */
+function startManualCheckin() {
+  if (!currentLandmark || checkedIds.includes(currentLandmark.id)) return
+  if (confirm(`确认在「${currentLandmark.name}」手动打卡？\n\n手动标记不计入排行榜排名`)) {
+    checkedIds.push(currentLandmark.id)
+    refreshUI()
+    showToast('✏️ 已手动标记 · 不计排名')
+  }
+}
+
+/* ═══════════════════════════════════════════════════
+   Tab 切换 — 带动画
+   ═══════════════════════════════════════════════════ */
+function switchTab(tab) {
+  currentTab = tab
+  document.querySelectorAll('.page-container').forEach((el) => el.classList.remove('active'))
+  document.getElementById(`page-${tab}`).classList.add('active')
+  document.querySelectorAll('.tab-item').forEach((el) => el.classList.remove('active'))
+  const tabIdx = { map: 0, rank: 1, profile: 2 }[tab]
+  document.querySelectorAll('.tab-item')[tabIdx].classList.add('active')
+  if (tab === 'rank') renderRankings('global')
+  if (tab === 'profile') renderProfile()
+}
+
+/* ═══════════════════════════════════════════════════
+   排行榜
+   ═══════════════════════════════════════════════════ */
+const RANK_DATA = {
+  global: [
+    { name:'环球旅行家', avatar:'🌍', count:47, detail:'已走遍 5 大洲', me:false },
+    { name:'自由的小鸟', avatar:'🐦', count:42, detail:'欧洲深度游', me:false },
+    { name:'山川入怀', avatar:'⛰️', count:38, detail:'最爱自然景观', me:false },
+    { name:'流浪的猫', avatar:'🐱', count:35, detail:'城市探索者', me:false },
+    { name:'星辰大海', avatar:'⭐', count:31, detail:'海岛爱好者', me:false },
+    { name:'Michael', avatar:'🧑‍✈️', count:checkedIds.length, detail:'正在收集亚洲名胜', me:true },
+    { name:'背包客小李', avatar:'🎒', count:18, detail:'穷游亚洲', me:false },
+    { name:'摄影师老王', avatar:'📷', count:15, detail:'只为拍照打卡', me:false },
+    { name:'历史迷', avatar:'📜', count:12, detail:'古迹遗址控', me:false },
+    { name:'周末旅行者', avatar:'🚶', count:8, detail:'周边游爱好者', me:false },
+  ],
+  continent: [
+    { name:'亚洲通', avatar:'🌏', count:23, detail:'亚洲', me:false },
+    { name:'欧洲漫步者', avatar:'🌍', count:19, detail:'欧洲', me:false },
+    { name:'自由的小鸟', avatar:'🐦', count:15, detail:'欧洲', me:false },
+    { name:'Michael', avatar:'🧑‍✈️', count:2, detail:'亚洲', me:true },
+    { name:'山川入怀', avatar:'⛰️', count:8, detail:'北美洲', me:false },
+  ],
+  city: [
+    { name:'北京通', avatar:'🏯', count:5, detail:'北京', me:false },
+    { name:'巴黎恋人', avatar:'🥐', count:4, detail:'巴黎', me:false },
+    { name:'Michael', avatar:'🧑‍✈️', count:2, detail:'北京', me:true },
+    { name:'罗马假日', avatar:'🍝', count:3, detail:'罗马', me:false },
+    { name:'纽约客', avatar:'🗽', count:3, detail:'纽约', me:false },
+  ],
+}
+
+let currentRankTab = 'global'
+
+function switchRankTab(tab) {
+  currentRankTab = tab
+  document.querySelectorAll('.rank-tab').forEach((el) => {
+    el.classList.toggle('active', el.dataset.tab === tab)
+  })
+  renderRankings(tab)
+}
+
+function renderRankings(tab) {
+  const data = RANK_DATA[tab] || []
+  document.getElementById('rankList').innerHTML = data.map((item, i) => {
+    const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : ''
+    const cls = i === 0 ? 'top1' : i === 1 ? 'top2' : i === 2 ? 'top3' : ''
+    return `
+      <div class="rank-item ${item.me ? 'me' : ''}">
+        <div class="rank-num ${cls}">${medal || (i+1)}</div>
+        <div class="rank-avatar">${item.avatar}</div>
+        <div class="rank-info">
+          <div class="name">${item.name}</div>
+          <div class="detail">${item.detail}</div>
+        </div>
+        <div class="rank-count">${item.count}</div>
+      </div>`
+  }).join('')
+}
+
+/* ═══════════════════════════════════════════════════
+   个人中心
+   ═══════════════════════════════════════════════════ */
+function renderProfile() {
+  const checked = checkedIds.length
+  const total = LANDMARKS.length
+  const pct = Math.round((checked / total) * 100)
+
+  document.getElementById('profChecked').textContent = checked
+  document.getElementById('profTotal').textContent = total
+  document.getElementById('profPercent').textContent = pct + '%'
+  document.getElementById('profProgress').style.width = pct + '%'
+  document.getElementById('progressLabel').textContent = pct + '%'
+  document.getElementById('badgeCount').textContent = checked
+  document.getElementById('badgeTotal').textContent = total
+
+  document.getElementById('badgeGrid').innerHTML = LANDMARKS.map((lm) => {
+    const c = checkedIds.includes(lm.id)
+    return `
+      <div class="badge-item ${c ? 'earned' : 'locked'}" onclick="onBadgeTap('${lm.id}')">
+        <div class="badge-icon-wrap">${c ? lm.icon : '🏅'}</div>
+        <span class="badge-name">${lm.name}</span>
+      </div>`
+  }).join('')
+}
+
+function onBadgeTap(id) {
+  const c = checkedIds.includes(id)
+  if (!c) { showToast('🔒 还未解锁\n快去打卡吧！'); return }
+  const lm = LANDMARKS.find(l => l.id === id)
+  if (lm) showToast(`✅ ${lm.name}\n${lm.country} · ${lm.city}`)
+}
+
+/* ═══════════════════════════════════════════════════
+   刷新
+   ═══════════════════════════════════════════════════ */
+function refreshUI() {
+  const c = checkedIds.length
+  document.getElementById('stat-checked').textContent = c
+  document.getElementById('stat-total').textContent = LANDMARKS.length
+  if (currentTab === 'rank') renderRankings(currentRankTab)
+  if (currentTab === 'profile') renderProfile()
+}
+
+/* ═══════════════════════════════════════════════════
+   Toast
+   ═══════════════════════════════════════════════════ */
+let toastTimer
+function showToast(msg) {
+  const el = document.getElementById('toast')
+  el.innerHTML = msg
+  el.classList.add('show')
+  clearTimeout(toastTimer)
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2200)
+}
+
+/* ═══════════════════════════════════════════════════
+   主题切换
+   ═══════════════════════════════════════════════════ */
+function toggleTheme() {
+  const frame = document.querySelector('.phone-frame')
+  const isDark = document.getElementById('themeToggle').checked
+  frame.setAttribute('data-theme', isDark ? '' : 'light')
+  localStorage.setItem('worldmap-theme', isDark ? 'dark' : 'light')
+}
+
+function loadTheme() {
+  const saved = localStorage.getItem('worldmap-theme')
+  const toggle = document.getElementById('themeToggle')
+  const frame = document.querySelector('.phone-frame')
+  if (saved === 'light') {
+    toggle.checked = false
+    frame.setAttribute('data-theme', 'light')
+  } else {
+    toggle.checked = true
+    frame.setAttribute('data-theme', '')
+  }
+}
+
+/* ═══════════════════════════════════════════════════
+   启动
+   ═══════════════════════════════════════════════════ */
+initMap()
+renderProfile()
+loadTheme()
+
+document.getElementById('modalOverlay').addEventListener('click', closeCheckinModal)
+</script>
+</body>
+</html>

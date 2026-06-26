@@ -1,0 +1,85 @@
+<!-- rank.wxml — 排行榜页面 -->
+<view class="page-container">
+  <!-- 标题区 -->
+  <view class="rank-header">
+    <text class="rank-title">🏆 世界排行榜</text>
+  </view>
+
+  <!-- Tab 切换 -->
+  <view class="rank-tabs">
+    <view
+      class="rank-tab {{currentType === 'global' ? 'active' : ''}}"
+      data-type="global"
+      bindtap="switchType"
+    >🌐 总榜</view>
+    <view
+      class="rank-tab {{currentType === 'continent' ? 'active' : ''}}"
+      data-type="continent"
+      bindtap="switchType"
+    >🌍 大洲榜</view>
+    <view
+      class="rank-tab {{currentType === 'country' ? 'active' : ''}}"
+      data-type="country"
+      bindtap="switchType"
+    >🏙 国家榜</view>
+  </view>
+
+  <!-- 排行榜列表 -->
+  <scroll-view class="rank-scroll" scroll-y enhanced show-scrollbar="{{false}}">
+    <!-- 我的排名 -->
+    <view class="my-rank-card" bindtap="scrollToMyRank">
+      <text class="my-rank-label">我的排名</text>
+      <view class="my-rank-row">
+        <view class="my-rank-left">
+          <text class="my-rank-num">#{{myRank > 0 ? myRank : '—'}}</text>
+          <text class="my-rank-count">{{myCount}} 处打卡</text>
+        </view>
+        <text class="my-rank-arrow">›</text>
+      </view>
+    </view>
+
+    <!-- 排名列表 -->
+    <view class="rank-list">
+      <view
+        class="rank-item"
+        wx:for="{{rankList}}"
+        wx:key="openid"
+      >
+        <!-- 排名 -->
+        <view class="rank-num-wrap">
+          <text class="rank-num {{item.rank <= 3 ? 'top' + item.rank : ''}}">
+            {{item.rank === 1 ? '🥇' : item.rank === 2 ? '🥈' : item.rank === 3 ? '🥉' : item.rank}}
+          </text>
+        </view>
+
+        <!-- 头像占位 -->
+        <view class="rank-avatar">🧑‍✈️</view>
+
+        <!-- 信息 -->
+        <view class="rank-info">
+          <text class="rank-name">{{item.nickName || '旅行者'}}</text>
+          <text class="rank-detail">{{item.detail || '世界探索中'}}</text>
+        </view>
+
+        <!-- 打卡数 -->
+        <view class="rank-count">
+          <text class="rank-num-val">{{item.count}}</text>
+          <text class="rank-unit">处</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 空状态 -->
+    <view wx:if="{{rankList.length === 0 && !loading}}" class="rank-empty">
+      <text class="empty-icon">🗺️</text>
+      <text class="empty-text">还没有打卡记录</text>
+      <text class="empty-hint">去地图页面探索世界名胜吧</text>
+    </view>
+
+    <!-- 加载中 -->
+    <view wx:if="{{loading}}" class="rank-loading">
+      <view class="loading-spinner"></view>
+      <text>加载中…</text>
+    </view>
+  </scroll-view>
+</view>
