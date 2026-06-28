@@ -1,0 +1,548 @@
+/* map.wxss — 地图页面（明亮风格） */
+
+/* ─── 页面容器（覆盖 app.wxss 的 min-height，用固定高度确保地图占满） */
+.page-container {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: var(--bg-page);
+}
+
+/* ─── 地图容器 ─────────────────────────── */
+.map-view {
+  width: 100%;
+  height: 100%;
+}
+
+/* ─── 定位按钮 ─────────────────────────── */
+.locate-btn {
+  position: absolute;
+  right: 24rpx;
+  bottom: 320rpx;
+  width: 88rpx;
+  height: 88rpx;
+  background: var(--bg-card);
+  border-radius: 50%;
+  box-shadow: var(--shadow-card);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+  border: 2rpx solid var(--border-light);
+}
+
+.locate-btn:active {
+  background: var(--bg-card-hover);
+  transform: scale(0.92);
+}
+
+.locate-icon {
+  width: 44rpx;
+  height: 44rpx;
+}
+
+/* ─── 统计浮层 ─────────────────────────── */
+.stats-bar {
+  position: absolute;
+  top: calc(20rpx + env(safe-area-inset-top) + 88rpx);
+  left: 24rpx;
+  right: 24rpx;
+  background: var(--bg-card);
+  border-radius: var(--radius-md);
+  padding: 18rpx 28rpx;
+  display: flex;
+  justify-content: space-between;
+  box-shadow: var(--shadow-card);
+  border: 2rpx solid var(--border-light);
+  z-index: 10;
+}
+
+.stat-item {
+  font-size: 24rpx;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.stat-item:last-child {
+  color: var(--primary);
+}
+
+/* ════════════════════════════════════════════
+   景点详情卡片
+   ════════════════════════════════════════════ */
+.landmark-card {
+  position: absolute;
+  bottom: 0;
+  left: 16rpx;
+  right: 16rpx;
+  background: var(--bg-card);
+  border-radius: var(--radius-xl);
+  padding: 28rpx 28rpx calc(28rpx + env(safe-area-inset-bottom));
+  transform: translateY(calc(100% + 40rpx));
+  transition: transform var(--transition-spring);
+  z-index: 20;
+  box-shadow: 0 -8rpx 40rpx rgba(0, 0, 0, 0.08);
+  border: 2rpx solid var(--border-light);
+}
+
+.landmark-card.show {
+  transform: translateY(0);
+}
+
+.card-header {
+  display: flex;
+  align-items: center;
+  gap: 20rpx;
+}
+
+.card-thumb {
+  width: 120rpx;
+  height: 120rpx;
+  border-radius: var(--radius-md);
+  background: var(--primary-light);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2rpx solid var(--border-light);
+}
+
+.card-emoji {
+  font-size: 56rpx;
+  line-height: 1;
+}
+
+.card-title-area {
+  flex: 1;
+  min-width: 0;
+}
+
+.card-name {
+  display: block;
+  font-size: 34rpx;
+  font-weight: 700;
+  letter-spacing: -0.5rpx;
+  margin-bottom: 6rpx;
+  color: var(--text);
+}
+
+.card-location {
+  font-size: 24rpx;
+  color: var(--text-hint);
+  letter-spacing: 0.5rpx;
+}
+
+.card-close {
+  width: 56rpx;
+  height: 56rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  color: var(--text-hint);
+  font-size: 28rpx;
+  flex-shrink: 0;
+  background: var(--bg-section);
+}
+
+.card-close:active {
+  background: var(--bg-tag);
+}
+
+.card-desc {
+  margin-top: 20rpx;
+  font-size: 26rpx;
+  color: var(--text-secondary);
+  line-height: 1.6;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.card-actions {
+  display: flex;
+  gap: 16rpx;
+  margin-top: 24rpx;
+}
+
+.card-actions .btn-manual.hidden {
+  display: none;
+}
+
+/* ════════════════════════════════════════════
+   打卡模态框
+   ════════════════════════════════════════════ */
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.3);
+  z-index: 800;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--transition-fade);
+}
+
+.modal-overlay.show {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.checkin-modal {
+  position: fixed;
+  bottom: 0;
+  left: 16rpx;
+  right: 16rpx;
+  background: var(--bg-card);
+  border-radius: var(--radius-xl);
+  padding: 20rpx 28rpx calc(28rpx + env(safe-area-inset-bottom));
+  z-index: 900;
+  max-height: 80vh;
+  overflow-y: auto;
+  transform: translateY(calc(100% + 40rpx));
+  transition: transform var(--transition-spring);
+  box-shadow: 0 -8rpx 40rpx rgba(0, 0, 0, 0.1);
+  border: 2rpx solid var(--border-light);
+}
+
+.checkin-modal.show {
+  transform: translateY(0);
+}
+
+.modal-handle {
+  width: 72rpx;
+  height: 8rpx;
+  background: var(--border);
+  border-radius: 4rpx;
+  margin: 0 auto 28rpx;
+}
+
+.modal-title {
+  display: block;
+  font-size: 38rpx;
+  font-weight: 700;
+  text-align: center;
+  letter-spacing: -0.5rpx;
+  color: var(--text);
+}
+
+.modal-subtitle {
+  display: block;
+  font-size: 26rpx;
+  color: var(--text-hint);
+  text-align: center;
+  margin: 8rpx 0 32rpx;
+}
+
+/* 拍照区域 */
+.photo-area {
+  width: 100%;
+  height: 360rpx;
+  background: var(--bg-section);
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  margin-bottom: 24rpx;
+  border: 4rpx dashed var(--border);
+  transition: all var(--transition-fade);
+}
+
+.photo-area:active {
+  border-color: var(--primary);
+  background: var(--primary-light);
+}
+
+.photo-area.has-photo {
+  border-style: solid;
+  border-color: var(--primary);
+}
+
+.photo-area image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.photo-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16rpx;
+  color: var(--text-hint);
+}
+
+.camera-icon {
+  width: 96rpx;
+  height: 96rpx;
+  border-radius: 50%;
+  background: var(--bg-card);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 44rpx;
+  box-shadow: var(--shadow-sm);
+}
+
+.retake-btn {
+  text-align: center;
+  margin: -16rpx 0 16rpx;
+  font-size: 24rpx;
+  color: var(--text-hint);
+  padding: 8rpx 0;
+}
+
+.retake-btn:active {
+  color: var(--text-secondary);
+}
+
+/* 心情输入 */
+.mood-input {
+  width: 100%;
+  height: 140rpx;
+  background: var(--bg-section);
+  border: 2rpx solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 20rpx;
+  font-size: 28rpx;
+  font-family: var(--font-family);
+  resize: none;
+  outline: none;
+  margin-bottom: 24rpx;
+  transition: all 0.2s;
+  color: var(--text);
+  box-sizing: border-box;
+}
+
+.mood-input:focus {
+  border-color: var(--primary);
+  background: var(--primary-light);
+}
+
+.mood-input::placeholder {
+  color: var(--text-hint);
+}
+
+/* GPS 失败提示 */
+.gps-hint {
+  text-align: center;
+  padding: 12rpx;
+  margin-bottom: 16rpx;
+  font-size: 24rpx;
+  color: var(--warning);
+  background: #FFFBEB;
+  border-radius: var(--radius-sm);
+}
+
+/* GPS 校验动画 */
+.gps-checking {
+  text-align: center;
+  padding: 80rpx 0 60rpx;
+}
+
+.gps-ring-wrapper {
+  position: relative;
+  width: 144rpx;
+  height: 144rpx;
+  margin: 0 auto 40rpx;
+}
+
+.gps-ring-wrapper .ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 6rpx solid transparent;
+  border-top-color: var(--primary);
+  border-right-color: var(--primary);
+  animation: gpsSpin 1s linear infinite;
+}
+
+.gps-ring-wrapper .ring:nth-child(2) {
+  inset: 20rpx;
+  border-top-color: rgba(59, 130, 246, 0.3);
+  border-right-color: rgba(59, 130, 246, 0.3);
+  animation-duration: 1.5s;
+  animation-direction: reverse;
+}
+
+.gps-ring-wrapper .ring:nth-child(3) {
+  inset: 40rpx;
+  border-top-color: rgba(59, 130, 246, 0.15);
+  border-right-color: rgba(59, 130, 246, 0.15);
+  animation-duration: 2s;
+}
+
+@keyframes gpsSpin {
+  to { transform: rotate(360deg); }
+}
+
+.gps-icon {
+  display: block;
+  font-size: 48rpx;
+  margin-bottom: 16rpx;
+}
+
+.gps-checking-text {
+  display: block;
+  font-size: 34rpx;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 8rpx;
+}
+
+.gps-checking-desc {
+  display: block;
+  font-size: 26rpx;
+  color: var(--text-hint);
+}
+
+/* 成功状态 */
+.success-state {
+  text-align: center;
+  padding: 60rpx 0 40rpx;
+}
+
+.success-burst {
+  display: block;
+  font-size: 128rpx;
+  margin-bottom: 24rpx;
+  animation: successPop 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+@keyframes successPop {
+  0% { transform: scale(0); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.success-title {
+  display: block;
+  font-size: 44rpx;
+  font-weight: 700;
+  color: var(--success);
+  margin-bottom: 12rpx;
+}
+
+.success-desc {
+  display: block;
+  font-size: 28rpx;
+  color: var(--text-hint);
+  margin-bottom: 40rpx;
+}
+
+/* 失败状态 */
+.fail-state {
+  text-align: center;
+  padding: 40rpx 0 24rpx;
+}
+
+.fail-icon {
+  display: block;
+  font-size: 96rpx;
+  margin-bottom: 16rpx;
+}
+
+.fail-title {
+  display: block;
+  font-size: 36rpx;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 8rpx;
+}
+
+.fail-msg {
+  display: block;
+  font-size: 26rpx;
+  color: var(--text-hint);
+  margin-bottom: 32rpx;
+  line-height: 1.5;
+}
+
+.fail-msg .highlight {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.fail-actions {
+  display: flex;
+  gap: 16rpx;
+}
+
+.fail-btn {
+  flex: 1;
+}
+
+/* ─── 按钮样式（地图页专用） ──────────── */
+.card-actions .btn-checkin {
+  flex: 1;
+  background: var(--primary-gradient);
+  color: var(--text-white);
+  box-shadow: 0 4rpx 16rpx rgba(59, 130, 246, 0.25);
+  height: 88rpx;
+  border-radius: var(--radius-lg);
+  border: none;
+  font-size: 28rpx;
+  font-weight: 600;
+  font-family: var(--font-family);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 20rpx;
+  transition: all 0.2s;
+}
+
+.card-actions .btn-checkin:active {
+  transform: scale(0.97);
+}
+
+.card-actions .btn-checkin.checked {
+  background: var(--bg-section);
+  color: var(--text-hint);
+  box-shadow: none;
+}
+
+.card-actions .btn-manual {
+  padding: 0 28rpx;
+  background: transparent;
+  color: var(--text-hint);
+  font-weight: 500;
+  border: 2rpx dashed var(--border);
+  flex-shrink: 0;
+  height: 88rpx;
+  border-radius: var(--radius-lg);
+  font-size: 28rpx;
+  font-family: var(--font-family);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+}
+
+.card-actions .btn-manual:active {
+  border-color: var(--text-hint);
+}
+
+.btn-submit {
+  width: 100%;
+  height: 96rpx;
+  border-radius: var(--radius-lg);
+  background: var(--primary-gradient);
+  color: var(--text-white);
+  font-size: 32rpx;
+  font-weight: 600;
+  border: none;
+  font-family: var(--font-family);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4rpx 16rpx rgba(59, 130, 246, 0.25);
+  transition: all 0.2s;
+}
+
+.btn-submit:active {
+  transform: scale(0.97);
+}

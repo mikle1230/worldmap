@@ -1,0 +1,165 @@
+<!-- map.wxml — 世界名胜打卡主地图 -->
+<view class="page-container">
+  <!-- 地图区域 -->
+  <map
+    id="landmarkMap"
+    class="map-view"
+    latitude="{{center.latitude}}"
+    longitude="{{center.longitude}}"
+    scale="{{scale}}"
+    markers="{{markers}}"
+    show-location="{{true}}"
+    show-compass="{{true}}"
+    enable-zoom="{{true}}"
+    enable-scroll="{{true}}"
+    enable-3D="{{false}}"
+    enable-building="{{false}}"
+    bindmarkertap="onMarkerTap"
+    bindregionchange="onRegionChange"
+    bindtap="onMapTap"
+    binderror="onMapError"
+  >
+  </map>
+
+  <!-- 定位按钮 -->
+  <view class="locate-btn" bindtap="moveToCurrentLocation">
+    <image class="locate-icon" src="/images/icon-locate.png" mode="aspectFit" />
+  </view>
+
+  <!-- 统计浮层 -->
+  <view class="stats-bar">
+    <text class="stat-item">🏛 {{totalLandmarks}} 处名胜</text>
+    <text class="stat-item">✦ 已打卡 {{checkedCount}} 处</text>
+  </view>
+
+  <!-- ════════════════════════════════════════════
+       景点详情卡片
+       ════════════════════════════════════════════ -->
+  <view class="landmark-card {{selectedLandmark ? 'show' : ''}}">
+    <block wx:if="{{selectedLandmark}}">
+      <view class="card-header">
+        <view class="card-thumb">
+          <text class="card-emoji">{{selectedLandmark.emoji || '🏛️'}}</text>
+        </view>
+        <view class="card-title-area">
+          <text class="card-name">{{selectedLandmark.name}}</text>
+          <text class="card-location">{{selectedLandmark.country}} · {{selectedLandmark.city}}</text>
+        </view>
+        <view class="card-close" bindtap="closeCard">
+          <text>✕</text>
+        </view>
+      </view>
+
+      <text class="card-desc">{{selectedLandmark.description}}</text>
+
+      <view class="card-actions">
+        <button
+          class="btn btn-checkin {{selectedLandmark.checkedIn ? 'checked' : ''}}"
+          bindtap="startPhotoCheckin"
+          disabled="{{selectedLandmark.checkedIn}}"
+        >
+          {{selectedLandmark.checkedIn ? '✅ 已打卡' : '📸 拍照打卡'}}
+        </button>
+        <button
+          class="btn btn-manual {{selectedLandmark.checkedIn ? 'hidden' : ''}}"
+          bindtap="startManualCheckin"
+        >
+          ✏️ 手动
+        </button>
+      </view>
+    </block>
+  </view>
+
+  <!-- ════════════════════════════════════════════
+       打卡模态框
+       ════════════════════════════════════════════ -->
+  <view class="modal-overlay {{showCheckinModal ? 'show' : ''}}" bindtap="closeCheckinModal"></view>
+  <view class="checkin-modal {{showCheckinModal ? 'show' : ''}}">
+    <view class="modal-handle"></view>
+
+    <!-- Step: 拍照 -->
+    <block wx:if="{{checkinStep === 'photo' || checkinStep === 'start'}}">
+      <view class="modal-step">
+        <text class="modal-title">📸 拍照打卡</text>
+        <text class="modal-subtitle">在「{{checkinLandmark.name}}」留下足迹</text>
+
+        <!-- 拍照区域 -->
+        <view class="photo-area {{photoTempPath ? 'has-photo' : ''}}" bindtap="choosePhoto">
+          <block wx:if="{{!photoTempPath}}">
+            <view class="photo-placeholder">
+              <view class="camera-icon">📷</view>
+              <text>点击拍照或从相册选择</text>
+            </view>
+          </block>
+          <image wx:else src="{{photoTempPath}}" mode="aspectFill" />
+        </view>
+
+        <!-- 重拍按钮 -->
+        <view wx:if="{{photoTempPath}}" class="retake-btn" bindtap="retakePhoto">
+          <text>🔄 重拍</text>
+        </view>
+
+        <!-- 心情输入 -->
+        <textarea
+          class="mood-input"
+          placeholder="此刻的心情是… 📝（可选）"
+          maxlength="100"
+          bindinput="onMoodInput"
+          value="{{moodText}}"
+        ></textarea>
+
+        <!-- GPS 失败提示 -->
+        <view wx:if="{{gpsError && gpsRetryCount > 0}}" class="gps-hint">
+          <text>📍 {{gpsError}} · 第 {{gpsRetryCount}}/3 次</text>
+        </view>
+
+        <button class="btn btn-submit" bindtap="submitCheckin">
+          提交打卡 ✨
+        </button>
+      </view>
+    </block>
+
+    <!-- Step: GPS 校验中 -->
+    <block wx:elif="{{checkinStep === 'submitting'}}">
+      <view class="gps-checking">
+        <view class="gps-ring-wrapper">
+          <view class="ring"></view>
+          <view class="ring"></view>
+          <view class="ring"></view>
+        </view>
+        <text class="gps-icon">📍</text>
+        <text class="gps-checking-text">正在校验位置</text>
+        <text class="gps-checking-desc">检测你与景点的距离…</text>
+      </view>
+    </block>
+
+    <!-- Step: 打卡成功 -->
+    <block wx:elif="{{checkinStep === 'done'}}">
+      <view class="success-state">
+        <text class="success-burst">🎉</text>
+        <text class="success-title">打卡成功！</text>
+        <text class="success-desc">又为世界地图点亮了一处 ✨</text>
+        <button class="btn btn-success" bindtap="onCheckinDone">太棒了！继续探索</button>
+      </view>
+    </block>
+
+    <!-- Step: 打卡失败 -->
+    <block wx:elif="{{checkinStep === 'fail'}}">
+      <view class="fail-state">
+        <text class="fail-icon">🌍</text>
+        <text class="fail-title">距离还差一点点</text>
+        <text class="fail-msg">距景点还有 <text class="highlight">{{gpsDistance}}m</text>，需在 500m 范围内</text>
+        <view class="fail-actions">
+          <button class="btn btn-checkin fail-btn" bindtap="submitCheckin">
+            🔄 再试一次
+          </button>
+          <button class="btn btn-secondary fail-btn" bindtap="fallbackToManual">
+            ✏️ 改为手动标记
+          </button>
+        </view>
+      </view>
+    </block>
+  </view>
+
+  <!-- 手动标记确认弹窗（原生模态框）— 在 JS 中用 wx.showModal -->
+</view>

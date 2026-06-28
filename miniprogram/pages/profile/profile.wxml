@@ -1,0 +1,133 @@
+<!-- profile.wxml — 个人中心（大洲分区版） -->
+<view class="page-container page-enter">
+
+  <!-- ════════════════════════════════════════
+       头部卡片
+       ════════════════════════════════════════ -->
+  <view class="header-card" bindtap="onLoginTap">
+    <view class="avatar-glow">
+      <view class="avatar-ring">
+        <block wx:if="{{avatarUrl}}">
+          <image class="avatar" src="{{avatarUrl}}" mode="aspectFill" />
+        </block>
+        <block wx:else>
+          <view class="avatar-placeholder">🧑‍✈️</view>
+        </block>
+      </view>
+    </view>
+
+    <block wx:if="{{isLoggedIn}}">
+      <text class="nickname">{{nickName}}</text>
+      <text class="nickname-tag">🌍 世界探索者</text>
+    </block>
+    <block wx:else>
+      <text class="nickname">点击开启旅行</text>
+      <text class="nickname-tag">轻触授权</text>
+    </block>
+
+    <!-- 统计行 -->
+    <view class="stats-row">
+      <view class="stat-block">
+        <text class="stat-num">{{checkedCount}}</text>
+        <text class="stat-label">已打卡</text>
+      </view>
+      <view class="stat-divider"></view>
+      <view class="stat-block">
+        <text class="stat-num">{{totalBadges}}</text>
+        <text class="stat-label">目标</text>
+      </view>
+      <view class="stat-divider"></view>
+      <view class="stat-block">
+        <text class="stat-num gold-num">{{progressPercent}}%</text>
+        <text class="stat-label">完成度</text>
+      </view>
+    </view>
+
+    <!-- 全局进度条 -->
+    <view class="progress-wrap">
+      <view class="progress-bar-bg">
+        <view class="progress-fill" style="width: {{progressPercent}}%;"></view>
+      </view>
+      <view class="progress-labels">
+        <text>0</text>
+        <text>{{checkedCount}} / {{totalBadges}}</text>
+        <text>{{totalBadges}}</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- ════════════════════════════════════════
+       操作入口
+       ════════════════════════════════════════ -->
+  <view class="quick-actions">
+    <view class="quick-action" bindtap="onSharePoster">
+      <view class="qa-icon">📤</view>
+      <text class="qa-text">分享足迹</text>
+    </view>
+    <view class="quick-action" bindtap="onViewMap">
+      <view class="qa-icon">🗺️</view>
+      <text class="qa-text">探索地图</text>
+    </view>
+    <view class="quick-action">
+      <view class="qa-icon">🏆</view>
+      <text class="qa-text">排行榜</text>
+    </view>
+  </view>
+
+  <!-- ════════════════════════════════════════
+       大洲分区徽章
+       ════════════════════════════════════════ -->
+  <view class="badges-section">
+    <text class="section-title">🏅 收集进度 · 世界前100名胜</text>
+
+    <block wx:for="{{continents}}" wx:key="key">
+      <view class="continent-group">
+        <!-- 大洲标题（可点击展开/收起） -->
+        <view class="continent-header" bindtap="toggleContinent" data-key="{{item.key}}">
+          <view class="continent-left">
+            <text class="continent-emoji">{{item.emoji}}</text>
+            <text class="continent-name">{{item.name}}</text>
+            <text class="continent-progress">{{item.done}}/{{item.total}}</text>
+          </view>
+          <view class="continent-right">
+            <view class="mini-progress">
+              <view class="mini-progress-fill" style="width: {{item.percent}}%;"></view>
+            </view>
+            <text class="continent-arrow {{expandedMap[item.key] ? 'expanded' : ''}}">▾</text>
+          </view>
+        </view>
+
+        <!-- 徽章网格（可收起） -->
+        <view class="continent-body {{expandedMap[item.key] ? 'expanded' : ''}}">
+          <view class="badge-grid">
+            <view
+              wx:for="{{item.badges}}" wx:key="_id" wx:for-item="bdg"
+              class="badge-item {{bdg.checkedIn ? 'earned' : 'locked'}}"
+              data-badge="{{bdg}}"
+              bindtap="onBadgeTap"
+            >
+              <view class="badge-icon {{bdg.checkedIn ? 'earned' : 'locked'}}">
+                <text class="badge-emoji">{{bdg.checkedIn ? (bdg.emoji || '🏛️') : '❓'}}</text>
+                <view wx:if="{{!bdg.checkedIn}}" class="badge-overlay"></view>
+              </view>
+              <text class="badge-name {{bdg.checkedIn ? 'earned' : ''}}">{{bdg.name}}</text>
+            </view>
+          </view>
+        </view>
+      </view>
+    </block>
+
+    <!-- 空状态 -->
+    <view wx:if="{{continents.length === 0 && !loading}}" class="empty-state">
+      <text class="empty-icon">🗺️</text>
+      <text class="empty-text">暂无数据</text>
+    </view>
+
+    <!-- 加载 -->
+    <view wx:if="{{loading}}" class="flex-center" style="padding: 100rpx 0;">
+      <view class="loading-spinner"></view>
+    </view>
+  </view>
+
+  <view style="height: 40rpx;"></view>
+</view>

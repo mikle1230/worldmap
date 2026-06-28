@@ -1,0 +1,9 @@
+{
+  "name": "getTopBadges",
+  "version": "1.0.0",
+  "description": "获取世界前100知名景点徽章数据",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3"
+  }
+}

@@ -1,0 +1,146 @@
+<!-- rank.wxml — 排行榜（精品设计版） -->
+<view class="page-container page-enter">
+
+  <!-- ════════════════════════════════════════
+       标题
+       ════════════════════════════════════════ -->
+  <view class="rank-header">
+    <text class="rank-title">🏆 排行榜</text>
+    <text class="rank-subtitle">与世界旅行者比拼收集进度</text>
+  </view>
+
+  <!-- ════════════════════════════════════════
+       Tab 两行布局
+       ════════════════════════════════════════ -->
+  <view class="rank-tabs">
+    <view class="tabs-row">
+      <view
+        wx:for="{{tabsRow1}}" wx:key="key"
+        class="tab-pill {{currentType === item.key ? 'active' : ''}}"
+        data-type="{{item.key}}" bindtap="switchType"
+      >{{item.label}}</view>
+    </view>
+    <view class="tabs-row">
+      <view
+        wx:for="{{tabsRow2}}" wx:key="key"
+        class="tab-pill {{currentType === item.key ? 'active' : ''}}"
+        data-type="{{item.key}}" bindtap="switchType"
+      >{{item.label}}</view>
+    </view>
+  </view>
+
+  <!-- ════════════════════════════════════════
+       区域选择
+       ════════════════════════════════════════ -->
+  <view wx:if="{{region}}" class="region-badge">
+    <text>📍 {{region}}</text>
+    <text class="region-clear" data-type="{{currentType}}" bindtap="switchType">✕</text>
+  </view>
+
+  <view wx:if="{{!region && showRegionPicker}}" class="region-trigger" bindtap="loadRegionOptions" data-type="{{currentType}}">
+    <text class="region-trigger-text">{{regionLabel}}</text>
+    <text class="region-trigger-arrow">▼</text>
+  </view>
+
+  <!-- ════════════════════════════════════════
+       内容区
+       ════════════════════════════════════════ -->
+  <scroll-view class="rank-scroll" scroll-y enhanced show-scrollbar="{{false}}" scroll-with-animation>
+
+    <!-- Top 3 卡片 -->
+    <view wx:if="{{top3.length > 0 && !loading}}" class="top3-section">
+      <!-- 亚军 -->
+      <view wx:if="{{top3[1]}}" class="top3-card silver {{top3[1].isMe ? 'is-me' : ''}}">
+        <view class="top3-medal">🥈</view>
+        <view class="top3-avatar">🧑‍✈️</view>
+        <text class="top3-name">{{top3[1].nickName}}</text>
+        <text class="top3-count">{{top3[1].count}}<text class="top3-unit">处</text></text>
+      </view>
+      <!-- 冠军 -->
+      <view wx:if="{{top3[0]}}" class="top3-card gold {{top3[0].isMe ? 'is-me' : ''}}">
+        <view class="top3-crown">👑</view>
+        <view class="top3-medal">🥇</view>
+        <view class="top3-avatar gold-avatar">🧑‍✈️</view>
+        <text class="top3-name gold-name">{{top3[0].nickName}}</text>
+        <text class="top3-count gold-count">{{top3[0].count}}<text class="top3-unit">处</text></text>
+      </view>
+      <!-- 季军 -->
+      <view wx:if="{{top3[2]}}" class="top3-card bronze {{top3[2].isMe ? 'is-me' : ''}}">
+        <view class="top3-medal">🥉</view>
+        <view class="top3-avatar">🧑‍✈️</view>
+        <text class="top3-name">{{top3[2].nickName}}</text>
+        <text class="top3-count">{{top3[2].count}}<text class="top3-unit">处</text></text>
+      </view>
+    </view>
+
+    <!-- 4名以后列表 -->
+    <view class="rank-list {{top3.length > 0 ? 'has-top3' : ''}}">
+      <view
+        wx:for="{{rankList}}" wx:key="rank"
+        class="rank-item {{item.isMe ? 'is-me' : ''}}"
+      >
+        <text class="rank-num">{{item.rank}}</text>
+        <view class="rank-avatar">{{isLandmarkRank ? '🏛️' : '🧑‍✈️'}}</view>
+        <view class="rank-info">
+          <text class="rank-name">{{item.nickName}}</text>
+          <text class="rank-detail">{{item.detail}}</text>
+        </view>
+        <view class="rank-value">
+          <text class="rank-value-num">{{item.count}}</text>
+          <text class="rank-value-unit">{{isLandmarkRank ? '人' : '处'}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 空状态 -->
+    <view wx:if="{{rankList.length === 0 && top3.length === 0 && !loading}}" class="empty-state">
+      <text class="empty-icon">🗺️</text>
+      <text class="empty-text">暂无数据</text>
+      <text class="empty-hint">去地图页面探索世界名胜吧</text>
+    </view>
+
+    <!-- 加载中 -->
+    <view wx:if="{{loading}}" class="rank-loading">
+      <view class="loading-spinner"></view>
+      <text class="loading-text">加载中…</text>
+    </view>
+
+    <!-- 底部占位（给浮动卡片留空间） -->
+    <view style="height: 160rpx;"></view>
+  </scroll-view>
+
+  <!-- ════════════════════════════════════════
+       我的排名 — 底部浮动卡片
+       ════════════════════════════════════════ -->
+  <view wx:if="{{!isLandmarkRank}}" class="my-rank-float">
+    <view class="my-rank-inner">
+      <view class="my-rank-left">
+        <text class="my-rank-num">#{{myRank > 0 ? myRank : '—'}}</text>
+        <view class="my-rank-info">
+          <text class="my-rank-name">{{myNickName || (isLoggedIn ? '我' : '未登录')}}</text>
+          <text class="my-rank-stat">{{myCount}} 处已打卡</text>
+        </view>
+      </view>
+      <view class="my-rank-badge">{{myCount}}<text class="my-rank-badge-unit">处</text></view>
+    </view>
+  </view>
+
+  <!-- ════════════════════════════════════════
+       区域选择浮层
+       ════════════════════════════════════════ -->
+  <view class="picker-overlay {{showRegionPicker ? 'show' : ''}}" bindtap="closeRegionPicker"></view>
+  <view class="picker-modal {{showRegionPicker ? 'show' : ''}}">
+    <view class="picker-handle"></view>
+    <text class="picker-title">{{regionLabel}}</text>
+    <input class="picker-search" placeholder="搜索..." value="{{regionSearch}}" bindinput="onRegionSearch" />
+    <scroll-view class="picker-list" scroll-y>
+      <view
+        wx:for="{{regionSearchResult}}" wx:key="*this"
+        class="picker-option"
+        data-region="{{item}}" bindtap="onSelectRegion"
+      >{{item}}</view>
+      <view wx:if="{{regionSearchResult.length === 0}}" class="picker-empty">无匹配结果</view>
+    </scroll-view>
+  </view>
+
+</view>

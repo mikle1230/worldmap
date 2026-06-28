@@ -1,0 +1,9 @@
+{
+  "name": "getMapMarkers",
+  "version": "1.0.0",
+  "description": "获取地图标记数据（轻量，只返回必要字段）",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3"
+  }
+}
